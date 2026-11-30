@@ -21,15 +21,16 @@ import { problemMessage, toProblem } from '../../core/api/problem';
 import { interpolate, ui } from '../../core/i18n/tr';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ToastService } from '../../shared/ui/toast.service';
+import { SchoolSubscriptionComponent } from './school-subscription.component';
 
 /**
- * P4-10: a school as the Platform Admin sees it, with its feature flags. Each flag is a switch; the change applies to
+ * P4-10: a school as the Platform Admin sees it, with its subscription (S-06) and its feature flags. Each flag is a switch; the change applies to
  * this school at once (the API drops the school's cached flags).
  */
 @Component({
   selector: 'app-school-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageHeaderComponent, LucideArrowLeft],
+  imports: [RouterLink, PageHeaderComponent, LucideArrowLeft, SchoolSubscriptionComponent],
   template: `
     <a routerLink="/platform/schools" class="btn btn-ghost btn-sm mb-2 -ml-2">
       <svg lucideArrowLeft></svg>{{ schools.back }}
@@ -50,6 +51,8 @@ import { ToastService } from '../../shared/ui/toast.service';
     } @else {
       @let s = school()!;
       <app-page-header [title]="s.name" [description]="s.slug + ' · ' + s.timeZone" />
+
+      <app-school-subscription [schoolId]="s.id" />
 
       <section class="card p-4" aria-labelledby="features-title">
         <h2 id="features-title" class="mb-1 text-base font-semibold">{{ text.title }}</h2>

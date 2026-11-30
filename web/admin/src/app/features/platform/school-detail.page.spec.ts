@@ -64,12 +64,24 @@ describe('SchoolDetailPage (P4-10)', () => {
     backend.expectOne('/api/v1/platform/schools/s1').flush(school);
     backend.expectOne('/api/v1/platform/schools/s1/features').flush([reports, payments]);
     await settle(fixture);
+    // S-06: the subscription section loads on its own (covered in school-subscription.component.spec.ts).
+    backend
+      .expectOne('/api/v1/platform/schools/s1/subscription')
+      .flush({ code: 'Subscription.NotFound' }, { status: 404, statusText: 'Not Found' });
+    backend.expectOne('/api/v1/platform/plans').flush([]);
+    await settle(fixture);
   });
 
   afterEach(() => backend.verify());
 
   const switchOf = (key: string) =>
     root.querySelector(`[data-testid="feature-switch-${key}"]`) as HTMLInputElement;
+
+  it('shows the subscription section above the flags', () => {
+    const sections = [...root.querySelectorAll('section h2')].map((h) => h.textContent?.trim());
+    expect(sections).toEqual([ui.subscriptionAdmin.title, ui.schoolFeatures.title]);
+    expect(root.textContent).toContain(ui.subscriptionAdmin.none);
+  });
 
   it('lists every flag with its state and where the value comes from', () => {
     expect(root.querySelector('h1')?.textContent).toContain('Kartal Spor');
