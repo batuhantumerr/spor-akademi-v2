@@ -61,7 +61,7 @@ public sealed class JobServerTests(DatabaseFixture database) : OutboxTest(databa
         using var client = Host.CreateClient();
         var storage = Host.Services.GetRequiredService<JobStorage>();
 
-        await WaitUntilAsync(() => RecurringJobIds(storage).Count == 9);
+        await WaitUntilAsync(() => RecurringJobIds(storage).Count == 10);
 
         RecurringJobIds(storage).ShouldBe([OutboxJobs.CleanupJobId, OutboxJobs.ProcessJobId, RefreshTokenCleanupJob.JobId, DuesReminderJob.JobId, StudentAnonymizationJob.JobId, OnlinePaymentReconcileJob.JobId, BillingPeriodCloseJob.JobId, AuditRetentionJob.JobId, MfaSecretRotationJob.JobId, SubscriptionRenewalJob.JobId], ignoreOrder: true);
         var health = Host.Services.GetRequiredService<HealthCheckService>();

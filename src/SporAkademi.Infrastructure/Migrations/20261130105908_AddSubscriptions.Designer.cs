@@ -13,7 +13,7 @@ using SporAkademi.Infrastructure.Persistence;
 namespace SporAkademi.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261130103446_AddSubscriptions")]
+    [Migration("20261130105908_AddSubscriptions")]
     partial class AddSubscriptions
     {
         /// <inheritdoc />
@@ -2817,6 +2817,10 @@ namespace SporAkademi.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int?>("AnchorDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("anchor_day");
+
                     b.Property<bool>("AutoRenew")
                         .HasColumnType("boolean")
                         .HasColumnName("auto_renew");
@@ -2855,6 +2859,10 @@ namespace SporAkademi.Infrastructure.Migrations
                     b.Property<Guid>("PlanId")
                         .HasColumnType("uuid")
                         .HasColumnName("plan_id");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
 
                     b.Property<DateTimeOffset?>("SuspendedAt")
                         .HasColumnType("timestamp with time zone")

@@ -403,17 +403,33 @@ internal sealed class UpdateSubscriptionSettingsHandler(SubscriptionCommandConte
         }
 
         var subscription = loaded.Value;
-        subscription.SetAutoRenew(command.AutoRenew);
-        subscription.SetCustomPrice(command.CustomPrice?.ToMoney().Value);
-        subscription.SetCustomLimits(command.CustomLimits?.ToLimits().Value);
-        context.Audit(
-            subscription.TenantId,
-            AuditAction.Update,
-            AuditEntityType.Subscription,
-            subscription.Id.Value,
-            nameof(Subscription.AutoRenew),
-            nameof(Subscription.CustomPrice),
-            nameof(Subscription.CustomLimits));
+        var price = command.CustomPrice?.ToMoney().Value;
+        var limits = command.CustomLimits?.ToLimits().Value;
+        var changed = new List<string>();
+        if (subscription.AutoRenew != command.AutoRenew)
+        {
+            subscription.SetAutoRenew(command.AutoRenew);
+            changed.Add(nameof(Subscription.AutoRenew));
+        }
+
+        if (subscription.CustomPrice != price?.Amount)
+        {
+            subscription.SetCustomPrice(price);
+            changed.Add(nameof(Subscription.CustomPrice));
+        }
+
+        if (!Equals(subscription.CustomLimits, limits))
+        {
+            subscription.SetCustomLimits(limits);
+            changed.Add(nameof(Subscription.CustomLimits));
+        }
+
+        // Only the fields that changed are named (DEC-533); an unchanged save records nothing.
+        if (changed.Count > 0)
+        {
+            context.Audit(subscription.TenantId, AuditAction.Update, AuditEntityType.Subscription, subscription.Id.Value, [.. changed]);
+        }
+
         return Result.Success(Unit.Value);
     }
 }
@@ -461,6 +477,13 @@ internal sealed class RenewSubscriptionHandler(SubscriptionCommandContext contex
         }
 
         context.Audit(subscription.TenantId, AuditAction.Create, AuditEntityType.SubscriptionCharge, subscription.Charges[^1].Id.Value);
+        context.Audit(
+            subscription.TenantId,
+            AuditAction.Update,
+            AuditEntityType.Subscription,
+            subscription.Id.Value,
+            nameof(Subscription.PeriodStart),
+            nameof(Subscription.PeriodEnd));
         return Result.Success(Unit.Value);
     }
 }
@@ -540,6 +563,7 @@ internal sealed class ResumeSubscriptionHandler(SubscriptionCommandContext conte
         }
 
         var subscription = loaded.Value;
+        var before = subscription.Charges.Count;
         var resumed = subscription.Resume(
             await context.TodayAsync(subscription.TenantId, cancellationToken),
             await context.PlanOfAsync(subscription, cancellationToken),
@@ -550,6 +574,12 @@ internal sealed class ResumeSubscriptionHandler(SubscriptionCommandContext conte
         }
 
         context.Audit(subscription.TenantId, AuditAction.Update, AuditEntityType.Subscription, subscription.Id.Value, nameof(Subscription.SuspendedAt));
+        foreach (var charge in subscription.Charges.Skip(before))
+        {
+            // A period opened on resuming is charged like the nightly job's (DEC-721).
+            context.Audit(subscription.TenantId, AuditAction.Create, AuditEntityType.SubscriptionCharge, charge.Id.Value);
+        }
+
         return Result.Success(Unit.Value);
     }
 }
