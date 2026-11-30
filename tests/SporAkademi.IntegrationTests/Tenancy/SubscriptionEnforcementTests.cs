@@ -63,6 +63,21 @@ public sealed class SubscriptionEnforcementTests(DatabaseFixture database) : Int
     }
 
     [Fact]
+    public async Task A_student_who_left_counts_again_when_reactivated()
+    {
+        await StartAsync(await CreatePlanAsync(students: 1, coaches: null), trialDays: 0);
+        using var admin = Api.SchoolAdminClient(_school);
+        var ali = (await (await AddStudentAsync(admin, "Ali")).Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+        (await admin.PostAsJsonAsync($"/api/v1/students/{ali}/leave", new { date = "2027-01-14" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await AddStudentAsync(admin, "Veli")).StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        var refused = await admin.PostAsync($"/api/v1/students/{ali}/reactivate", null, Ct);
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await CodeAsync(refused)).ShouldBe("Subscription.LimitReached");
+    }
+
+    [Fact]
     public async Task A_full_coach_limit_refuses_the_next_coach()
     {
         await StartAsync(await CreatePlanAsync(students: null, coaches: 1), trialDays: 0);

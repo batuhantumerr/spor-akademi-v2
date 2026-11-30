@@ -94,6 +94,9 @@ public interface IPlanRepository
     /// <summary>The aggregate, tracked.</summary>
     Task<Plan?> GetAsync(PlanId id, CancellationToken cancellationToken);
 
+    /// <summary>The aggregate, untracked: for reads in a school's requests (limits and flags, DEC-727).</summary>
+    Task<Plan?> FindAsync(PlanId id, CancellationToken cancellationToken);
+
     /// <summary>The current default plans other than <paramref name="except"/>, tracked (at most one exists).</summary>
     Task<IReadOnlyList<Plan>> GetDefaultsAsync(PlanId? except, CancellationToken cancellationToken);
 

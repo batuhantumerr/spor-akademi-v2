@@ -698,7 +698,8 @@ Yeni paket yok.
 6. **Fiyatlar KDV hariç, fatura uygulama dışında (DEC-713).** e-Fatura entegrasyonu ayrı iş. *Yönetici:* muhasebe ve e-fatura kararınız gerekli.
 7. **Paket düzenlemesi tüm abonelere uygulanır (DEC-730).** Paketler sürümlenmez; fiyat değişikliği bir sonraki dönemde herkese yansır. Farklı fiyat isteyen okul için okula özel fiyat kullanılır. Öneri: kabul.
 8. **Ödeme notu okula görünür (DEC-731).** Dahili not alanı yok. Öneri: kabul.
-9. **iyzico ile otomatik abonelik tahsilatı** (kart saklama, dönem başında çekim) ayrı iş; gerçek iyzico hesabı açılınca planlanır.
+9. **Salt okunur modda Okul Admini'nin elden aidat kaydı ve iade sorgusu kapalı (DEC-726).** `POST /api/v1/payments`, `POST /api/v1/payments/{id}/refund/check` ve Okul Admini'nin başlattığı online ödeme salt okunur modda `403`. *Yönetici:* okul ödemesini yapmayana kadar elden tahsilatı sisteme giremez. İstisna yapılsın mı? Öneri: elden aidat kaydı ve iade sorgusu da açılsın (okulun gelir kaydı).
+10. **iyzico ile otomatik abonelik tahsilatı** (kart saklama, dönem başında çekim) ayrı iş; gerçek iyzico hesabı açılınca planlanır.
 
 ### S-06 Ekranlar (DEC-733)
 

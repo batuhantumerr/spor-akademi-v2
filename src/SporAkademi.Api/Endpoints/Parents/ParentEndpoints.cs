@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using SporAkademi.Api.Authentication;
 using SporAkademi.Api.Endpoints.Billing;
 using SporAkademi.Api.Endpoints.Tenancy;
 using SporAkademi.Api.Errors;
@@ -16,7 +17,6 @@ using SporAkademi.Application.Students;
 using SporAkademi.Domain.Billing;
 using SporAkademi.Domain.Students;
 using SporAkademi.Domain.Tenancy;
-using SporAkademi.Api.Authentication;
 
 namespace SporAkademi.Api.Endpoints.Parents;
 

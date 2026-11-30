@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using SporAkademi.Api.Authentication;
 using SporAkademi.Api.Errors;
 using SporAkademi.Api.Security;
 using SporAkademi.Application.Abstractions;
@@ -8,7 +9,6 @@ using SporAkademi.Application.Abstractions.Messaging;
 using SporAkademi.Application.Students;
 using SporAkademi.Application.Students.Privacy;
 using SporAkademi.Domain.Students;
-using SporAkademi.Api.Authentication;
 
 namespace SporAkademi.Api.Endpoints.Students;
 

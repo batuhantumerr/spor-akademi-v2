@@ -65,7 +65,11 @@ internal sealed class SubscriptionViews(
     Contracts.ITenancyModule tenancy,
     ISubscriptionSettings settings)
 {
-    public async Task<Dictionary<SchoolId, SubscriptionView>> LoadAsync(IReadOnlyCollection<SchoolId>? schools, CancellationToken cancellationToken)
+    /// <param name="counts">The usage already read by the caller, so one request counts once.</param>
+    public async Task<Dictionary<SchoolId, SubscriptionView>> LoadAsync(
+        IReadOnlyCollection<SchoolId>? schools,
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<SchoolId, SchoolUsage>? counts = null)
     {
         var list = await subscriptions.ListAsync(schools, cancellationToken);
         if (list.Count == 0)
@@ -74,7 +78,7 @@ internal sealed class SubscriptionViews(
         }
 
         var planById = (await plans.ListAsync(cancellationToken)).ToDictionary(p => p.Id);
-        var counts = await usage.AllAsync(cancellationToken);
+        counts ??= await usage.AllAsync(cancellationToken);
         var views = new Dictionary<SchoolId, SubscriptionView>();
         foreach (var subscription in list)
         {
