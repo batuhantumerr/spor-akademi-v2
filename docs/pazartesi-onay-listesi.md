@@ -700,4 +700,9 @@ Yeni paket yok.
 8. **Ödeme notu okula görünür (DEC-731).** Dahili not alanı yok. Öneri: kabul.
 9. **iyzico ile otomatik abonelik tahsilatı** (kart saklama, dönem başında çekim) ayrı iş; gerçek iyzico hesabı açılınca planlanır.
 
+### S-06 Ekranlar (DEC-733)
+
+1. **Platform Admin girişte Özet sayfasına düşer (DEC-733).** Önceden okul listesiydi; menüde Özet ilk sırada. Öneri: kabul.
+2. **Varsayılan paket varken aboneliksiz okul açılamaz (DEC-724, DEC-733).** Okul oluşturma ekranı varsayılan paketi seçili getirir; aboneliksiz okul için önce varsayılan işaret kaldırılmalı. Öneri: kabul.
+
 Yeni paket yok.
