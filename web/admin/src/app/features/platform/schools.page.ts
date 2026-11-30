@@ -7,12 +7,15 @@ import { firstValueFrom } from 'rxjs';
 import { Api } from '../../api/api';
 import { apiV1PlatformSchoolsGet } from '../../api/functions';
 import { SchoolAdminSummary, SchoolListItem } from '../../api/models';
+import { formatDate, formatNumber } from '../../core/format/format';
 import { interpolate, ui } from '../../core/i18n/tr';
+import { displayMoney } from '../../core/money/money';
 import { PagedList } from '../../shared/data/paged-list';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { PaginationComponent } from '../../shared/ui/pagination.component';
 import { TemporaryPasswordService } from '../../shared/ui/temporary-password.dialog';
 import { ToastService } from '../../shared/ui/toast.service';
+import { accessBadge, statusBadge, usageBadge } from '../subscription/subscription-view';
 import { RESET_MFA_TITLE_ID, ResetMfaData, ResetMfaDialog } from './reset-mfa.dialog';
 import { CreatedSchool, SCHOOL_FORM_TITLE_ID, SchoolFormDialog } from './school-form.dialog';
 
@@ -59,7 +62,7 @@ import { CreatedSchool, SCHOOL_FORM_TITLE_ID, SchoolFormDialog } from './school-
         [class.opacity-60]="list.refreshing()"
         [attr.aria-busy]="list.refreshing()"
       >
-        <table class="data-table min-w-[40rem]">
+        <table class="data-table min-w-[60rem]">
           <caption id="schools-caption" class="sr-only">
             {{
               text.caption
@@ -70,6 +73,9 @@ import { CreatedSchool, SCHOOL_FORM_TITLE_ID, SchoolFormDialog } from './school-
               <th scope="col">{{ text.name }}</th>
               <th scope="col">{{ text.slug }}</th>
               <th scope="col">{{ text.status }}</th>
+              <th scope="col">{{ text.subscription }}</th>
+              <th scope="col">{{ text.activeStudents }}</th>
+              <th scope="col">{{ text.openBalance }}</th>
               <th scope="col">{{ text.admin }}</th>
             </tr>
           </thead>
@@ -96,6 +102,35 @@ import { CreatedSchool, SCHOOL_FORM_TITLE_ID, SchoolFormDialog } from './school-
                     {{ text.statuses[school.status] }}
                   </span>
                 </td>
+                <td>
+                  @if (school.subscription; as sub) {
+                    <span class="block">{{ sub.planName }}</span>
+                    <span class="mt-1 flex flex-wrap gap-1">
+                      <span class="badge" [class]="statusClass(sub.status)">{{
+                        subText.statuses[sub.status]
+                      }}</span>
+                      @if (sub.access !== 'Full') {
+                        <span class="badge" [class]="accessClass(sub.access)">{{
+                          subText.accesses[sub.access]
+                        }}</span>
+                      }
+                      @if (sub.worstUsage !== 'Ok') {
+                        <span class="badge" [class]="usageClass(sub.worstUsage)">{{
+                          subText.levels[sub.worstUsage]
+                        }}</span>
+                      }
+                    </span>
+                    @if (sub.coveredUntil) {
+                      <span class="mt-1 block text-xs font-normal text-muted-foreground">{{
+                        covered(sub.coveredUntil)
+                      }}</span>
+                    }
+                  } @else {
+                    <span class="text-muted-foreground">{{ text.noSubscription }}</span>
+                  }
+                </td>
+                <td class="font-mono">{{ count(school.activeStudents) }}</td>
+                <td class="font-mono">{{ money(school.subscription?.openBalance) }}</td>
                 <td>
                   @if (school.admin; as admin) {
                     <span class="block">{{ admin.firstName }} {{ admin.lastName }}</span>
@@ -141,6 +176,11 @@ export class SchoolsPage {
   protected readonly text = ui.schools;
   protected readonly mfa = ui.mfa.reset;
   protected readonly common = ui.common;
+  protected readonly subText = ui.subscription;
+  protected readonly statusClass = statusBadge;
+  protected readonly accessClass = accessBadge;
+  protected readonly usageClass = usageBadge;
+  protected readonly money = displayMoney;
   protected readonly busy = signal(false);
   protected readonly list = new PagedList<SchoolListItem>((page) =>
     this.api.invoke(apiV1PlatformSchoolsGet, { page, pageSize: 25 }),
@@ -148,6 +188,14 @@ export class SchoolsPage {
 
   constructor() {
     void this.list.load();
+  }
+
+  protected count(value: number | string | undefined): string {
+    return value === undefined ? '—' : formatNumber(Number(value));
+  }
+
+  protected covered(date: string): string {
+    return interpolate(this.text.coveredUntil, { date: formatDate(date) });
   }
 
   protected resetLabel(admin: SchoolAdminSummary): string {

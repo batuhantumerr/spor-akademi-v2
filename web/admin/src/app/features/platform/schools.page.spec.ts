@@ -7,7 +7,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { SchoolListItem } from '../../api/models';
-import { ui } from '../../core/i18n/tr';
+import { interpolate, ui } from '../../core/i18n/tr';
 import { TemporaryPasswordService } from '../../shared/ui/temporary-password.dialog';
 import { ToastService } from '../../shared/ui/toast.service';
 import { SchoolsPage } from './schools.page';
@@ -97,6 +97,42 @@ describe('SchoolsPage', () => {
     expect(root.querySelector('th[scope="row"] a')?.getAttribute('href')).toBe(
       '/platform/schools/s1',
     );
+  });
+
+  it('shows plan, subscription state, active students and open balance (S-06)', async () => {
+    list().flush(
+      pageOf([
+        {
+          ...school,
+          activeStudents: 42,
+          subscription: {
+            planId: 'p1',
+            planName: 'Standart',
+            status: 'Active',
+            access: 'Warning',
+            accessReason: 'Overdue',
+            coveredUntil: '2026-11-30',
+            autoRenew: true,
+            openBalance: { amount: '1000.00', currency: 'TRY' },
+            worstUsage: 'Near',
+          },
+        },
+        { ...school, id: 's2', name: 'Boş Okul', activeStudents: 0, subscription: null },
+      ]),
+    );
+    await settle(fixture);
+
+    const [first, second] = [...root.querySelectorAll('tbody tr')] as HTMLElement[];
+    expect(first.textContent).toContain('Standart');
+    expect(first.textContent).toContain(ui.subscription.statuses['Active']);
+    expect(first.textContent).toContain(ui.subscription.accesses['Warning']);
+    expect(first.textContent).toContain(ui.subscription.levels['Near']);
+    expect(first.textContent).toContain(
+      interpolate(ui.schools.coveredUntil, { date: '30.11.2026' }),
+    );
+    expect(first.textContent).toContain('42');
+    expect(first.textContent).toContain('₺1.000,00');
+    expect(second.textContent).toContain(ui.schools.noSubscription);
   });
 
   it('shows the empty state', async () => {
