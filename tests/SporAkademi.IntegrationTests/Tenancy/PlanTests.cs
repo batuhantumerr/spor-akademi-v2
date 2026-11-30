@@ -142,13 +142,12 @@ public sealed class PlanTests(DatabaseFixture database) : IntegrationTest(databa
 
         var entries = await AcrossSchoolsAsync(db => db.Set<AuditEntry>().IgnoreQueryFilters().AsNoTracking()
             .Where(e => e.EntityType == AuditEntityType.Plan)
-            .OrderBy(e => e.OccurredAt)
-            .ThenBy(e => e.Id)
             .ToListAsync(Ct));
 
-        entries.Select(e => e.Action).ShouldBe([AuditAction.Create, AuditAction.Update]);
+        // The test clock stands still, so both entries carry the same time: compare without order.
+        entries.Select(e => e.Action).ShouldBe([AuditAction.Create, AuditAction.Update], ignoreOrder: true);
         entries.ShouldAllBe(e => e.TenantId == null && e.EntityId == id && e.UserRole == "PlatformAdmin");
-        entries[1].Fields.ShouldBe([nameof(Plan.Status)]);
+        entries.Single(e => e.Action == AuditAction.Update).Fields.ShouldBe([nameof(Plan.Status)]);
     }
 
     [Fact]
