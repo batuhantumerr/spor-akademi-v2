@@ -2325,6 +2325,45 @@
         }
       }
     },
+    "/api/v1/platform/summary": {
+      "get": {
+        "tags": [
+          "Subscriptions"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/schools/{id}/subscription": {
       "get": {
         "tags": [
@@ -12829,6 +12868,90 @@
           }
         }
       },
+      "LimitAlertDto": {
+        "required": [
+          "schoolId",
+          "schoolName",
+          "kind",
+          "used",
+          "limit",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LimitKind"
+          },
+          "used": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "level": {
+            "$ref": "#/components/schemas/UsageLevel"
+          }
+        }
+      },
+      "LimitKind": {
+        "enum": [
+          "Students",
+          "Coaches",
+          "Groups",
+          "Storage"
+        ]
+      },
+      "LimitUsageDto": {
+        "required": [
+          "kind",
+          "used",
+          "limit",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LimitKind"
+          },
+          "used": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "level": {
+            "$ref": "#/components/schemas/UsageLevel"
+          }
+        }
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -13519,6 +13642,54 @@
           },
           "amount": {
             "$ref": "#/components/schemas/MoneyDto"
+          }
+        }
+      },
+      "OverdueChargeDto": {
+        "required": [
+          "schoolId",
+          "schoolName",
+          "chargeId",
+          "periodStart",
+          "dueOn",
+          "daysLate",
+          "balance",
+          "access"
+        ],
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "chargeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "daysLate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "access": {
+            "$ref": "#/components/schemas/SubscriptionAccess"
           }
         }
       },
@@ -14717,6 +14888,31 @@
           "Refunded"
         ]
       },
+      "PlanCountDto": {
+        "required": [
+          "planId",
+          "planName",
+          "schools"
+        ],
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "schools": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PlanDto": {
         "required": [
           "id",
@@ -14951,6 +15147,69 @@
           },
           "mfaEnabled": {
             "type": "boolean"
+          }
+        }
+      },
+      "PlatformSummaryDto": {
+        "required": [
+          "schools",
+          "monthlyRecurringRevenue",
+          "openBalance",
+          "overdueBalance",
+          "byStatus",
+          "byPlan",
+          "overdue",
+          "upcoming",
+          "limitAlerts"
+        ],
+        "type": "object",
+        "properties": {
+          "schools": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "monthlyRecurringRevenue": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "openBalance": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "overdueBalance": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "byStatus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusCountDto"
+            }
+          },
+          "byPlan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanCountDto"
+            }
+          },
+          "overdue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverdueChargeDto"
+            }
+          },
+          "upcoming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingEndDto"
+            }
+          },
+          "limitAlerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LimitAlertDto"
+            }
           }
         }
       },
@@ -15760,6 +16019,25 @@
                 "$ref": "#/components/schemas/SchoolAdminSummary"
               }
             ]
+          },
+          "subscription": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SchoolSubscriptionSummary"
+              }
+            ]
+          },
+          "activeStudents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -15768,6 +16046,54 @@
           "Active",
           "Deactivated"
         ]
+      },
+      "SchoolSubscriptionSummary": {
+        "required": [
+          "planId",
+          "planName",
+          "status",
+          "access",
+          "accessReason",
+          "coveredUntil",
+          "autoRenew",
+          "openBalance",
+          "worstUsage"
+        ],
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SubscriptionStatus"
+          },
+          "access": {
+            "$ref": "#/components/schemas/SubscriptionAccess"
+          },
+          "accessReason": {
+            "$ref": "#/components/schemas/SubscriptionAccessReason"
+          },
+          "coveredUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "autoRenew": {
+            "type": "boolean"
+          },
+          "openBalance": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "worstUsage": {
+            "$ref": "#/components/schemas/UsageLevel"
+          }
+        }
       },
       "SessionAttendanceDto": {
         "required": [
@@ -16062,6 +16388,26 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "StatusCountDto": {
+        "required": [
+          "status",
+          "schools"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "schools": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -16621,6 +16967,7 @@
           "openBalance",
           "nextPeriodPrice",
           "activeStudents",
+          "usage",
           "today",
           "charges"
         ],
@@ -16736,6 +17083,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LimitUsageDto"
+            }
           },
           "today": {
             "type": "string",
@@ -16874,6 +17227,45 @@
             "format": "int32"
           }
         }
+      },
+      "UpcomingEndDto": {
+        "required": [
+          "schoolId",
+          "schoolName",
+          "kind",
+          "on",
+          "autoRenew",
+          "planName"
+        ],
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/UpcomingKind"
+          },
+          "on": {
+            "type": "string",
+            "format": "date"
+          },
+          "autoRenew": {
+            "type": "boolean"
+          },
+          "planName": {
+            "type": "string"
+          }
+        }
+      },
+      "UpcomingKind": {
+        "enum": [
+          "TrialEnds",
+          "PeriodEnds"
+        ]
       },
       "UpdateCoachRequest": {
         "required": [
@@ -17151,6 +17543,13 @@
             ]
           }
         }
+      },
+      "UsageLevel": {
+        "enum": [
+          "Ok",
+          "Near",
+          "Reached"
+        ]
       },
       "UserRole": {
         "enum": [
