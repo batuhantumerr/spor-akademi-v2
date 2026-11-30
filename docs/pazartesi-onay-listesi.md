@@ -685,3 +685,17 @@ Yeni paket yok.
 6. **Oturum süresi e2e'de beklemeyle değil çerez düşürülerek sınandı (DEC-691).** En kısa boşta kalma süresi 5 dakika; paketi yavaşlatmamak için. Sunucu tarafı entegrasyon testlerinde saat ilerletilerek kanıtlı. Öneri: kabul. Ayrıca e2e yerelde koşturulamadı (çalışma ağacında `.env` yok); CI'daki `e2e` işi ilk gerçek koşudur, kırmızı çıkarsa spec düzeltilir.
 
 Yeni paket yok.
+
+## 14. SaaS abonelik ve paket yönetimi (2026-11-30)
+
+### S-01 Tasarım (DEC-711 – DEC-724; iş kararları DEC-710 sahipten)
+
+1. **Tenancy modülünde, yeni modül yok (DEC-711).** *Yazılımcı:* abonelik tenant'ın özelliği; modül listesi ve mimari testleri değişmez. Öneri: kabul.
+2. **Aboneliği olmayan okul tam erişimli (DEC-715, DEC-724).** Mevcut okullar kendiliğinden kısıtlanmaz; Platform Admin her okula paket atamalı. *Yönetici:* atanmamış okul ücretsiz çalışmaya devam eder. Öneri: kabul; satıştan önce tüm okullara paket atanır.
+3. **Dönem ortasında paket değişikliğinde kıst yok (DEC-713).** Yeni ücret bir sonraki dönemde; limitler hemen. Öneri: kabul.
+4. **Salt okunur modda veli online ödemesi açık (DEC-716).** Okulun aidat geliri kesilmesin. Öneri: kabul.
+5. **Limit yumuşak (DEC-718).** Eşzamanlı eklemeler limiti birkaç kayıt aşabilir. Öneri: kabul.
+6. **Fiyatlar KDV hariç, fatura uygulama dışında (DEC-713).** e-Fatura entegrasyonu ayrı iş. *Yönetici:* muhasebe ve e-fatura kararınız gerekli.
+7. **iyzico ile otomatik abonelik tahsilatı** (kart saklama, dönem başında çekim) ayrı iş; gerçek iyzico hesabı açılınca planlanır.
+
+Yeni paket yok.
