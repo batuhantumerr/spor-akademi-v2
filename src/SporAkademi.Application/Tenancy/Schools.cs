@@ -173,8 +173,8 @@ internal sealed class ListSchoolsHandler(ISchoolRepository schools, IIdentityMod
         var page = await schools.ListAsync(query.Page, cancellationToken);
         var ids = page.Items.Select(s => SchoolId.From(s.Id)).ToList();
         var admins = await identity.GetFirstSchoolAdminsAsync(ids, cancellationToken);
-        var subscriptions = await views.LoadAsync(ids, cancellationToken);
         var counts = await usage.AllAsync(cancellationToken);
+        var subscriptions = await views.LoadAsync(ids, cancellationToken, counts);
         var items = page.Items
             .Select(s =>
             {

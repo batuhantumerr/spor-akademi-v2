@@ -77,7 +77,8 @@ public sealed record LimitUsageDto(LimitKind Kind, long Used, int? Limit, UsageL
                 _ => usage.StorageMb,
             };
             var limit = LimitUsage.LimitOf(limits, kind);
-            return new LimitUsageDto(kind, used, limit, LimitUsage.Level(used, limit));
+            var level = kind == LimitKind.Storage ? LimitUsage.StorageLevel(usage.StorageBytes, limit) : LimitUsage.Level(used, limit);
+            return new LimitUsageDto(kind, used, limit, level);
         })];
     }
 }
