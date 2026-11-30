@@ -277,7 +277,7 @@ Sahibin 2026-11-30 isteği: Platform Admin okulların yazılım ücretini, paket
 - [x] S-03 **Okul aboneliği, tahakkuk ve manuel tahsilat** (#241). (DEC-714, DEC-715, DEC-720, DEC-721, DEC-724, DEC-728, DEC-731)
   - Abonelik atama ve paket değiştirme, deneme, dönem yenileme (gece işi ve elle), iptal, askı.
   - Dönem tahakkukları, ödeme kaydı ve iptali, ödendi/ödenmedi ve gecikme; okul oluştururken varsayılan paket.
-- [ ] S-04 **Kullanım ve platform özeti** (#242). (sayım: DEC-718, DEC-722, DEC-729, DEC-730)
+- [x] S-04 **Kullanım ve platform özeti** (#242). (sayım: DEC-718, DEC-722, DEC-729, DEC-730)
   - Okul başına aktif öğrenci, antrenör, grup ve depolama; limite yakınlık; okula özel limitler.
   - MRR, vadesi geçenler, yaklaşan bitişler; okul listesinde paket ve durum sütunları.
 - [ ] S-05 **Limit ve durum uygulaması** (#243). (engel: DEC-716 – DEC-719, DEC-723, DEC-725 – DEC-727)

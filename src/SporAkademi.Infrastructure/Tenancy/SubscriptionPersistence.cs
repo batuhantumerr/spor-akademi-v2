@@ -110,6 +110,21 @@ internal sealed class SubscriptionRepository(AppDbContext dbContext) : ISubscrip
 
     public void Add(Subscription subscription) => dbContext.Add(subscription);
 
+    public async Task<IReadOnlyList<Subscription>> ListAsync(IReadOnlyCollection<SchoolId>? schools, CancellationToken cancellationToken)
+    {
+        var query = dbContext.Set<Subscription>().AsNoTracking()
+            .Include(Subscription.ChargesField)
+            .Include($"{Subscription.ChargesField}.{SubscriptionCharge.PaymentsField}")
+            .AsSplitQuery();
+        if (schools is not null)
+        {
+            var ids = schools.ToList();
+            query = query.Where(s => ids.Contains(s.TenantId));
+        }
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<SchoolId>> ListSchoolsAsync(CancellationToken cancellationToken) =>
         await dbContext.Set<Subscription>().AsNoTracking().OrderBy(s => s.TenantId).Select(s => s.TenantId).ToListAsync(cancellationToken);
 }

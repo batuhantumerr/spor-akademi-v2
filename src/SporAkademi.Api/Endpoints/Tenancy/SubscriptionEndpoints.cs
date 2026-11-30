@@ -33,6 +33,11 @@ internal static class SubscriptionEndpoints
 {
     public static IEndpointRouteBuilder MapSubscriptionEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapGroup("/api/v1/platform/summary").WithTags("Subscriptions").RequireRole(Role.PlatformAdmin)
+            .MapGet("/", async (IQueryHandler<GetPlatformSummaryQuery, PlatformSummaryDto> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetPlatformSummaryQuery(), ct)).OkOrProblem())
+            .Produces<PlatformSummaryDto>().ProducesProblems();
+
         var group = app.MapGroup("/api/v1/platform/schools/{id:guid}/subscription").WithTags("Subscriptions").RequireRole(Role.PlatformAdmin);
         group.MapGet("/", Get).Produces<SubscriptionDto>().ProducesProblems(404);
         group.MapPost("/", Start).Produces<SubscriptionDto>(StatusCodes.Status201Created).ProducesProblems(400, 404, 409, 422);

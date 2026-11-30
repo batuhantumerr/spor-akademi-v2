@@ -39,6 +39,9 @@ internal sealed class SchoolRepository(AppDbContext dbContext) : ISchoolReposito
                 EF.Property<uint>(s, ConcurrencyToken.PropertyName)))
             .SingleOrDefaultAsync(cancellationToken);
 
+    public Task<Dictionary<SchoolId, string>> NamesAsync(CancellationToken cancellationToken) =>
+        dbContext.Set<School>().AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+
     public async Task<PagedResult<SchoolDto>> ListAsync(PageRequest page, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(page);

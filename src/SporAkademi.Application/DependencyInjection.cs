@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<Tenancy.IFeatureFlags, Tenancy.FeatureFlags>();
         services.AddScoped<Tenancy.SubscriptionReader>();
         services.AddScoped<Tenancy.SubscriptionCommandContext>();
+        services.AddScoped<Tenancy.SubscriptionViews>();
         return services.AddHandlersFrom(typeof(DependencyInjection).Assembly);
     }
 

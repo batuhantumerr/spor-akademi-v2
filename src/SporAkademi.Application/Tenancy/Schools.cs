@@ -21,7 +21,17 @@ public sealed record SchoolCreated(Guid SchoolId, Guid AdminId, string Temporary
 
 public sealed record SchoolDto(Guid Id, string Name, string Slug, string TimeZone, SchoolStatus Status);
 
-public sealed record SchoolListItem(Guid Id, string Name, string Slug, string TimeZone, SchoolStatus Status, SchoolAdminSummary? Admin);
+/// <param name="Subscription">Null for a school without a subscription (full access, DEC-715).</param>
+/// <param name="ActiveStudents">Counted across the school's rows (S-04).</param>
+public sealed record SchoolListItem(
+    Guid Id,
+    string Name,
+    string Slug,
+    string TimeZone,
+    SchoolStatus Status,
+    SchoolAdminSummary? Admin,
+    SchoolSubscriptionSummary? Subscription = null,
+    int ActiveStudents = 0);
 
 public sealed record GetSchoolQuery(Guid Id) : IQuery<SchoolDto>;
 
@@ -43,6 +53,9 @@ public interface ISchoolRepository
     void ExpectVersion(School school, uint version);
 
     Task<RetentionPolicyDto?> FindRetentionPolicyAsync(SchoolId id, CancellationToken cancellationToken);
+
+    /// <summary>Every school's name, for the Platform Admin's summary.</summary>
+    Task<Dictionary<SchoolId, string>> NamesAsync(CancellationToken cancellationToken);
 
     /// <summary>Schools by name.</summary>
     Task<PagedResult<SchoolDto>> ListAsync(PageRequest page, CancellationToken cancellationToken);
@@ -152,15 +165,30 @@ internal sealed class GetSchoolHandler(ISchoolRepository schools) : IQueryHandle
             : Result.Failure<SchoolDto>(SchoolErrors.NotFound);
 }
 
-internal sealed class ListSchoolsHandler(ISchoolRepository schools, IIdentityModule identity)
+internal sealed class ListSchoolsHandler(ISchoolRepository schools, IIdentityModule identity, SubscriptionViews views, ISchoolUsageReader usage)
     : IQueryHandler<ListSchoolsQuery, PagedResult<SchoolListItem>>
 {
     public async Task<Result<PagedResult<SchoolListItem>>> Handle(ListSchoolsQuery query, CancellationToken cancellationToken)
     {
         var page = await schools.ListAsync(query.Page, cancellationToken);
-        var admins = await identity.GetFirstSchoolAdminsAsync([.. page.Items.Select(s => SchoolId.From(s.Id))], cancellationToken);
+        var ids = page.Items.Select(s => SchoolId.From(s.Id)).ToList();
+        var admins = await identity.GetFirstSchoolAdminsAsync(ids, cancellationToken);
+        var subscriptions = await views.LoadAsync(ids, cancellationToken);
+        var counts = await usage.AllAsync(cancellationToken);
         var items = page.Items
-            .Select(s => new SchoolListItem(s.Id, s.Name, s.Slug, s.TimeZone, s.Status, admins.GetValueOrDefault(SchoolId.From(s.Id))))
+            .Select(s =>
+            {
+                var id = SchoolId.From(s.Id);
+                return new SchoolListItem(
+                    s.Id,
+                    s.Name,
+                    s.Slug,
+                    s.TimeZone,
+                    s.Status,
+                    admins.GetValueOrDefault(id),
+                    subscriptions.TryGetValue(id, out var view) ? SubscriptionViews.Summarize(view) : null,
+                    counts.GetValueOrDefault(id)?.ActiveStudents ?? 0);
+            })
             .ToList();
         return Result.Success(new PagedResult<SchoolListItem>(items, page.Page, page.PageSize, page.TotalCount));
     }
