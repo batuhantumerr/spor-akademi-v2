@@ -44,6 +44,12 @@ public sealed class RowLevelSecurityTests(DatabaseFixture database) : IdentityTe
     /// </summary>
     private static readonly string[] PlatformTables = ["audit.audit_entries", "identity.users", "outbox.inbox", "outbox.messages", "tenancy.schools", "tenancy.school_features"];
 
+    /// <summary>
+    /// Catalogs without a school column (S-02, DEC-731): every scope reads every row; restrictive policies let only work
+    /// without a school write them.
+    /// </summary>
+    private static readonly string[] CatalogTables = ["tenancy.plans"];
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -88,6 +94,10 @@ public sealed class RowLevelSecurityTests(DatabaseFixture database) : IdentityTe
             {
                 policy.ShouldContain($"FROM {parent}", Case.Sensitive, $"{name} must follow its parent {parent}");
             }
+            else if (CatalogTables.Contains(name))
+            {
+                policy.ShouldBe("true | true", $"{name} is a catalog every scope reads");
+            }
             else
             {
                 (hasTenant || PlatformTables.Contains(name)).ShouldBeTrue($"{name} has no tenant_id: scope it to a school, or list it with its parent");
@@ -105,7 +115,7 @@ public sealed class RowLevelSecurityTests(DatabaseFixture database) : IdentityTe
 
         // The lists stay current: every listed table still exists.
         var names = tables.Select(r => (string)r[0]!).ToList();
-        foreach (var listed in OwnedTables.Keys.Concat(PlatformTables))
+        foreach (var listed in OwnedTables.Keys.Concat(PlatformTables).Concat(CatalogTables))
         {
             names.ShouldContain(listed);
         }
@@ -201,6 +211,36 @@ public sealed class RowLevelSecurityTests(DatabaseFixture database) : IdentityTe
             Ct)));
 
         error.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+    }
+
+    [Fact]
+    [Trait("Story", "S-02")]
+    public async Task A_school_reads_the_plan_catalog_but_cannot_write_it()
+    {
+        var school = await SeedSchoolAsync("okul-a");
+        await InScopeAsync(sp => sp.GetRequiredService<AppDbContext>().Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO tenancy.plans (id, code, name, billing_period, features, trial_days, is_default, status, created_at, updated_at,
+                                       base_price_amount, base_price_currency, tiers)
+            VALUES ({Guid.CreateVersion7()}, 'standart', 'Standart', 'Monthly', ARRAY[]::text[], 14, false, 'Active', now(), now(), 100, 'TRY', '[]')
+            """,
+            Ct));
+
+        (await AsSchoolAsync(school, db => db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM tenancy.plans").SingleAsync(Ct)))
+            .ShouldBe(1);
+        var updated = await AsSchoolAsync(school, db => db.Database.ExecuteSqlAsync($"UPDATE tenancy.plans SET name = 'x'", Ct));
+        var deleted = await AsSchoolAsync(school, db => db.Database.ExecuteSqlAsync($"DELETE FROM tenancy.plans", Ct));
+        var inserted = await Should.ThrowAsync<PostgresException>(() => AsSchoolAsync(school, db => db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO tenancy.plans (id, code, name, billing_period, features, trial_days, is_default, status, created_at, updated_at,
+                                       base_price_amount, base_price_currency, tiers)
+            VALUES ({Guid.CreateVersion7()}, 'kotu', 'Kötü', 'Monthly', ARRAY[]::text[], 14, false, 'Active', now(), now(), 1, 'TRY', '[]')
+            """,
+            Ct)));
+
+        updated.ShouldBe(0);
+        deleted.ShouldBe(0);
+        inserted.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
     }
 
     [Fact]

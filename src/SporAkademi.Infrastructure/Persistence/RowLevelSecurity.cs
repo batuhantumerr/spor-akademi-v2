@@ -36,6 +36,12 @@ public static class RowLevelSecurity
         Policies(schema, table, $"EXISTS (SELECT 1 FROM {parentTable} parent WHERE parent.id = {table}.{foreignKey})");
 
     /// <summary>
+    /// A catalog without a school column (S-02, DEC-731: the SaaS plans): every scope reads every row, and with
+    /// <see cref="PlatformWritesOnly"/> only work without a school writes. Reverted by <see cref="Drop"/>.
+    /// </summary>
+    public static string ForCatalogTable(string schema, string table) => Policies(schema, table, "true");
+
+    /// <summary>
     /// P4-10 (DEC-581): on a platform table that only work without a school may change (the feature flag values the
     /// Platform Admin sets), restrictive policies refuse INSERT, UPDATE and DELETE in a school's scope, so a school user
     /// can still read its own rows but never write them, even if the application tried. The owner's maintenance switch
