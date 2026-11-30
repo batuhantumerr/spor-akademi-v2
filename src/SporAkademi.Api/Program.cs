@@ -104,6 +104,7 @@ app.MapCoachEndpoints();
 app.MapSchoolEndpoints();
 app.MapFeatureEndpoints();
 app.MapPlanEndpoints();
+app.MapSubscriptionEndpoints();
 app.MapDataRetentionEndpoints();
 app.MapBillingRulesEndpoints();
 app.MapOrganizationEndpoints();

@@ -1,5 +1,6 @@
 using FluentValidation;
 using SporAkademi.Application.Abstractions;
+using SporAkademi.Application.Abstractions.Auditing;
 using SporAkademi.Application.Abstractions.Messaging;
 using SporAkademi.Application.Identity.Contracts;
 using SporAkademi.Domain.Identity;
@@ -10,8 +11,11 @@ namespace SporAkademi.Application.Tenancy;
 
 public sealed record NewSchoolAdmin(string FirstName, string LastName, string Email);
 
-/// <summary>US-01: a school and its first School Admin, atomically (Platform Admin only).</summary>
-public sealed record CreateSchoolCommand(string Name, string Slug, string TimeZone, NewSchoolAdmin Admin) : ICommand<SchoolCreated>;
+/// <summary>
+/// US-01: a school and its first School Admin, atomically (Platform Admin only). With <paramref name="PlanId"/>, or else
+/// the default plan if there is one, the school starts that plan's trial (S-03, DEC-724).
+/// </summary>
+public sealed record CreateSchoolCommand(string Name, string Slug, string TimeZone, NewSchoolAdmin Admin, Guid? PlanId = null) : ICommand<SchoolCreated>;
 
 public sealed record SchoolCreated(Guid SchoolId, Guid AdminId, string TemporaryPassword);
 
@@ -75,7 +79,13 @@ internal sealed class ListSchoolsValidator : AbstractValidator<ListSchoolsQuery>
     public ListSchoolsValidator() => RuleFor(q => q.Page).SetValidator(new PageRequestValidator());
 }
 
-internal sealed class CreateSchoolHandler(ISchoolRepository schools, IIdentityModule identity) : ICommandHandler<CreateSchoolCommand, SchoolCreated>
+internal sealed class CreateSchoolHandler(
+    ISchoolRepository schools,
+    IIdentityModule identity,
+    IPlanRepository plans,
+    ISubscriptionRepository subscriptions,
+    IAuditTrail audit,
+    TimeProvider timeProvider) : ICommandHandler<CreateSchoolCommand, SchoolCreated>
 {
     public async Task<Result<SchoolCreated>> Handle(CreateSchoolCommand command, CancellationToken cancellationToken)
     {
@@ -96,7 +106,34 @@ internal sealed class CreateSchoolHandler(ISchoolRepository schools, IIdentityMo
             return Result.Failure<SchoolCreated>(school.Error);
         }
 
+        Plan? plan = null;
+        if (command.PlanId is { } planId)
+        {
+            plan = await plans.GetAsync(PlanId.From(planId), cancellationToken);
+            if (plan is null)
+            {
+                return Result.Failure<SchoolCreated>(PlanErrors.NotFound);
+            }
+        }
+        else
+        {
+            var defaults = await plans.GetDefaultsAsync(null, cancellationToken);
+            plan = defaults.Count > 0 ? defaults[0] : null;
+        }
+
         schools.Add(school.Value);
+        if (plan is not null)
+        {
+            var today = DateOnly.FromDateTime(School.LocalNowIn(school.Value.TimeZone, timeProvider));
+            var subscription = Subscription.Start(school.Value.Id, plan, today, plan.TrialDays, activeStudents: 0);
+            if (subscription.IsFailure)
+            {
+                return Result.Failure<SchoolCreated>(subscription.Error);
+            }
+
+            subscriptions.Add(subscription.Value);
+            audit.Add(new AuditRecord(AuditAction.Create, AuditEntityType.Subscription, subscription.Value.Id.Value, [], School: school.Value.Id));
+        }
 
         // Same transaction: a failure here (e.g. User.EmailTaken) rolls the school back too.
         var admin = await identity.CreateSchoolAdminAsync(

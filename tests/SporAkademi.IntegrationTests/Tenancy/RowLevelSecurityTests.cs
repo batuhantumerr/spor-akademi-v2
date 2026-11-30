@@ -42,7 +42,7 @@ public sealed class RowLevelSecurityTests(DatabaseFixture database) : IdentityTe
     /// Platform tables (DEC-105, DEC-302): a school sees its own rows; work without a school sees them all. The feature
     /// flag values are written by the Platform Admin and read by their school (P4-10, DEC-581). The audit log takes entries from work without a school (P4-05, DEC-535).
     /// </summary>
-    private static readonly string[] PlatformTables = ["audit.audit_entries", "identity.users", "outbox.inbox", "outbox.messages", "tenancy.schools", "tenancy.school_features"];
+    private static readonly string[] PlatformTables = ["audit.audit_entries", "identity.users", "outbox.inbox", "outbox.messages", "tenancy.schools", "tenancy.school_features", "tenancy.subscriptions", "tenancy.subscription_charges", "tenancy.subscription_payments"];
 
     /// <summary>
     /// Catalogs without a school column (S-02, DEC-731): every scope reads every row; restrictive policies let only work
@@ -384,6 +384,7 @@ public sealed class RowLevelSecurityTests(DatabaseFixture database) : IdentityTe
             "audit.purge_expired app=true public=false",
             "billing.count_schools_with_open_period app=true public=false",
             "billing.find_checkout_target app=true public=false",
+            "tenancy.school_usage app=true public=false",
         ]);
     }
 

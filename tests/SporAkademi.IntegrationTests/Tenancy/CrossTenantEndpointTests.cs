@@ -45,6 +45,20 @@ public sealed partial class CrossTenantEndpointTests(DatabaseFixture database) :
         "PUT /api/v1/platform/plans/{id:guid}",
         "POST /api/v1/platform/plans/{id:guid}/archive",
         "POST /api/v1/platform/plans/{id:guid}/restore",
+        // S-03: a school's subscription (SubscriptionTests pins the 403 for school roles).
+        "GET /api/v1/platform/schools/{id:guid}/subscription",
+        "POST /api/v1/platform/schools/{id:guid}/subscription",
+        "PUT /api/v1/platform/schools/{id:guid}/subscription/plan",
+        "PUT /api/v1/platform/schools/{id:guid}/subscription/settings",
+        "PUT /api/v1/platform/schools/{id:guid}/subscription/trial",
+        "POST /api/v1/platform/schools/{id:guid}/subscription/renew",
+        "POST /api/v1/platform/schools/{id:guid}/subscription/cancel",
+        "POST /api/v1/platform/schools/{id:guid}/subscription/reactivate",
+        "POST /api/v1/platform/schools/{id:guid}/subscription/suspend",
+        "POST /api/v1/platform/schools/{id:guid}/subscription/resume",
+        "POST /api/v1/platform/schools/{id:guid}/subscription/charges/{chargeId:guid}/payments",
+        "POST /api/v1/platform/schools/{id:guid}/subscription/charges/{chargeId:guid}/void",
+        "POST /api/v1/platform/schools/{id:guid}/subscription/payments/{paymentId:guid}/void",
     ];
 
     /// <summary>Writes without a route parameter whose body names no other record, so there is no foreign id to try.</summary>

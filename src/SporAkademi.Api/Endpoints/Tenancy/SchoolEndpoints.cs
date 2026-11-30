@@ -6,7 +6,8 @@ using SporAkademi.Application.Tenancy;
 
 namespace SporAkademi.Api.Endpoints.Tenancy;
 
-internal sealed record CreateSchoolRequest(string Name, string Slug, string TimeZone, NewSchoolAdmin Admin);
+/// <summary>An empty <c>PlanId</c> starts the default plan's trial, if a default plan exists (S-03, DEC-724).</summary>
+internal sealed record CreateSchoolRequest(string Name, string Slug, string TimeZone, NewSchoolAdmin Admin, Guid? PlanId = null);
 
 /// <summary>The temporary password of the first School Admin is returned once and never again.</summary>
 internal sealed record SchoolCreatedResponse(SchoolDto School, Guid AdminId, string TemporaryPassword);
@@ -19,7 +20,7 @@ internal static class SchoolEndpoints
         var schools = app.MapGroup("/api/v1/platform/schools").WithTags("Schools").RequireRole(Role.PlatformAdmin);
         schools.MapGet("/", ListSchools).Produces<PageResponse<SchoolListItem>>().ProducesProblems(400);
         schools.MapGet("/{id:guid}", GetSchool).Produces<SchoolDto>().ProducesProblems(404);
-        schools.MapPost("/", CreateSchool).Produces<SchoolCreatedResponse>(StatusCodes.Status201Created).ProducesProblems(400, 409);
+        schools.MapPost("/", CreateSchool).Produces<SchoolCreatedResponse>(StatusCodes.Status201Created).ProducesProblems(400, 404, 409, 422);
         return app;
     }
 
@@ -42,7 +43,7 @@ internal static class SchoolEndpoints
         IQueryHandler<GetSchoolQuery, SchoolDto> reader,
         CancellationToken cancellationToken)
     {
-        var created = await handler.Handle(new CreateSchoolCommand(request.Name, request.Slug, request.TimeZone, request.Admin), cancellationToken);
+        var created = await handler.Handle(new CreateSchoolCommand(request.Name, request.Slug, request.TimeZone, request.Admin, request.PlanId), cancellationToken);
         if (created.IsFailure)
         {
             return ProblemResults.Problem(created.Error);

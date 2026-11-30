@@ -1,3 +1,5 @@
+using SporAkademi.Domain.Tenancy;
+
 namespace SporAkademi.Application.Abstractions.Auditing;
 
 /// <summary>What was done to personal data (P4-05, DEC-530).</summary>
@@ -36,13 +38,23 @@ public enum AuditEntityType
 
     /// <summary>A SaaS plan (S-02, DEC-721); platform-level, no school owns it.</summary>
     Plan,
+
+    /// <summary>A school's SaaS subscription (S-03, DEC-721); the school's own entry.</summary>
+    Subscription,
+
+    /// <summary>The charge of one subscription period (S-03).</summary>
+    SubscriptionCharge,
+
+    /// <summary>A payment recorded against a subscription charge (S-03).</summary>
+    SubscriptionPayment,
 }
 
 /// <summary>
 /// One audit entry before it is stored. <paramref name="Fields"/> holds field (or query parameter) names, never values;
 /// <paramref name="Reason"/> is a fixed code (e.g. an erasure reason), never free text (DEC-533). <paramref name="PlatformLevel"/>
 /// stores the entry without a school, for a record that belongs to none (another Platform Admin, V1-03, DEC-689); without it,
-/// work that has no school records nothing.
+/// work that has no school records nothing. <paramref name="School"/> names the school of a record written by work without a
+/// school (the Platform Admin changing a school's subscription, S-03, DEC-721); it wins over the current school.
 /// </summary>
 public sealed record AuditRecord(
     AuditAction Action,
@@ -50,7 +62,8 @@ public sealed record AuditRecord(
     Guid? EntityId,
     IReadOnlyCollection<string> Fields,
     string? Reason = null,
-    bool PlatformLevel = false);
+    bool PlatformLevel = false,
+    SchoolId? School = null);
 
 /// <summary>
 /// Records access to personal data (P4-05). Who (user id and role), when (<see cref="TimeProvider"/>), the school and
