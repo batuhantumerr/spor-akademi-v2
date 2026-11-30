@@ -170,4 +170,36 @@ describe('SubscriptionBannerComponent (S-06, DEC-723)', () => {
     await settle(fixture);
     expect(root.querySelector('[data-testid="subscription-banner"]')).toBeNull();
   });
+
+  it('shows the suspension when the API refuses even the status request', async () => {
+    await setup('SchoolAdmin', full);
+
+    await TestBed.inject(Router).navigateByUrl('/a');
+    await settle(fixture);
+    backend
+      .expectOne('/api/v1/subscription/status')
+      .flush({ code: 'Subscription.SchoolSuspended' }, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+
+    const banner = root.querySelector('[data-testid="subscription-banner"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain(ui.subscription.banner.suspended);
+  });
+
+  it('marks the suspension from any refused request without asking again', async () => {
+    await setup('Coach', full);
+
+    const refused = firstValueFrom(TestBed.inject(HttpClient).get('/api/v1/me/groups')).catch(
+      () => undefined,
+    );
+    backend
+      .expectOne('/api/v1/me/groups')
+      .flush({ code: 'Subscription.SchoolSuspended' }, { status: 403, statusText: 'Forbidden' });
+    await refused;
+    await settle(fixture);
+
+    expect(root.querySelector('[data-testid="subscription-banner"]')?.textContent).toContain(
+      ui.subscription.banner.suspended,
+    );
+  });
 });

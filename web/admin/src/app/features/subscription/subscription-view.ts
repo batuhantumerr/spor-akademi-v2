@@ -320,6 +320,7 @@ export class SubscriptionOverviewComponent {
                               type="button"
                               class="btn btn-ghost btn-sm mt-1"
                               [disabled]="busy()"
+                              [attr.aria-label]="voidPaymentAria(payment)"
                               (click)="voidPayment.emit({ charge, payment })"
                             >
                               {{ voidPaymentLabel }}
@@ -352,15 +353,18 @@ export class SubscriptionOverviewComponent {
                             {{ recordPaymentLabel }}
                           </button>
                         }
-                        <button
-                          type="button"
-                          class="btn btn-ghost btn-sm"
-                          [disabled]="busy()"
-                          [attr.aria-label]="voidAria(charge)"
-                          (click)="voidCharge.emit(charge)"
-                        >
-                          {{ voidChargeLabel }}
-                        </button>
+                        <!-- The API refuses to void a charge with payments (Subscription.ChargeHasPayments). -->
+                        @if (!hasPayments(charge)) {
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-sm"
+                            [disabled]="busy()"
+                            [attr.aria-label]="voidAria(charge)"
+                            (click)="voidCharge.emit(charge)"
+                          >
+                            {{ voidChargeLabel }}
+                          </button>
+                        }
                       </div>
                     }
                   </td>
@@ -439,5 +443,15 @@ export class SubscriptionChargesComponent {
 
   protected voidAria(charge: SubscriptionChargeDto): string {
     return interpolate(ui.subscriptionAdmin.voidChargeFor, { period: this.period(charge) });
+  }
+
+  protected voidPaymentAria(payment: SubscriptionChargeDto['payments'][number]): string {
+    return interpolate(ui.subscriptionAdmin.voidPaymentFor, {
+      payment: `${this.date(payment.paidOn)} ${this.money(payment.amount)}`,
+    });
+  }
+
+  protected hasPayments(charge: SubscriptionChargeDto): boolean {
+    return charge.payments.some((p) => !p.voidedAt);
   }
 }

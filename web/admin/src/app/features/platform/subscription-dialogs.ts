@@ -81,7 +81,7 @@ export interface ChangePlanData {
         </select>
       </div>
       <div class="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" class="btn btn-secondary" (click)="ref.close()">
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="ref.close()">
           {{ actions.cancel }}
         </button>
         <button
@@ -113,6 +113,8 @@ export class ChangePlanDialog {
   protected async save(): Promise<void> {
     if (this.saving()) return;
     this.saving.set(true);
+    // Esc and the backdrop would drop the answer of a save already on its way.
+    this.ref.disableClose = true;
     this.error.set(null);
     try {
       this.ref.close(
@@ -124,6 +126,7 @@ export class ChangePlanDialog {
     } catch (err) {
       this.error.set(problemMessage(toProblem(err)));
       this.saving.set(false);
+      this.ref.disableClose = false;
     }
   }
 }
@@ -221,7 +224,7 @@ type SettingsField = 'customPrice' | 'customLimits';
         }
       </fieldset>
       <div class="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" class="btn btn-secondary" (click)="ref.close()">
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="ref.close()">
           {{ actions.cancel }}
         </button>
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
@@ -296,6 +299,8 @@ export class SubscriptionSettingsDialog {
       return;
     }
     this.saving.set(true);
+    // Esc and the backdrop would drop the answer of a save already on its way.
+    this.ref.disableClose = true;
     this.error.set(null);
     this.server.reset();
     const price = v.customPrice.trim() === '' ? null : parseMoneyInput(v.customPrice);
@@ -315,6 +320,7 @@ export class SubscriptionSettingsDialog {
       this.server.apply(problem);
       this.error.set(problemMessage(problem));
       this.saving.set(false);
+      this.ref.disableClose = false;
     }
   }
 
@@ -353,7 +359,7 @@ export class SubscriptionSettingsDialog {
         }
       </div>
       <div class="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" class="btn btn-secondary" (click)="ref.close()">
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="ref.close()">
           {{ actions.cancel }}
         </button>
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
@@ -391,6 +397,8 @@ export class TrialEndDialog {
     this.submitted.set(true);
     if (this.form.invalid) return;
     this.saving.set(true);
+    // Esc and the backdrop would drop the answer of a save already on its way.
+    this.ref.disableClose = true;
     this.error.set(null);
     try {
       this.ref.close(
@@ -402,6 +410,7 @@ export class TrialEndDialog {
     } catch (err) {
       this.error.set(problemMessage(toProblem(err)));
       this.saving.set(false);
+      this.ref.disableClose = false;
     }
   }
 }
@@ -449,7 +458,7 @@ export interface ReasonData {
         }
       </div>
       <div class="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" class="btn btn-secondary" (click)="ref.close()">
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="ref.close()">
           {{ actions.cancel }}
         </button>
         <button
@@ -519,6 +528,8 @@ export class ReasonDialog {
       return;
     }
     this.saving.set(true);
+    // Esc and the backdrop would drop the answer of a save already on its way.
+    this.ref.disableClose = true;
     this.error.set(null);
     try {
       this.ref.close(await this.data.run(reason === '' ? null : reason));
@@ -528,6 +539,7 @@ export class ReasonDialog {
       if (field) this.serverError.set(errorMessages[field] ?? errorMessages['Field.Invalid']);
       this.error.set(problemMessage(problem));
       this.saving.set(false);
+      this.ref.disableClose = false;
     }
   }
 }
@@ -638,7 +650,7 @@ const paymentIds: Record<PaymentField, string> = {
         {{ text.visibleToSchool }}
       </p>
       <div class="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" class="btn btn-secondary" (click)="ref.close()">
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="ref.close()">
           {{ actions.cancel }}
         </button>
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
@@ -723,6 +735,8 @@ export class RecordSubscriptionPaymentDialog {
     }
     const v = this.form.getRawValue();
     this.saving.set(true);
+    // Esc and the backdrop would drop the answer of a save already on its way.
+    this.ref.disableClose = true;
     this.error.set(null);
     this.server.reset();
     try {
@@ -744,6 +758,7 @@ export class RecordSubscriptionPaymentDialog {
       this.server.apply(problem);
       this.error.set(problemMessage(problem));
       this.saving.set(false);
+      this.ref.disableClose = false;
       this.focusFirstInvalid();
     }
   }

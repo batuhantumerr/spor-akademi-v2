@@ -9,12 +9,14 @@ import { toProblem } from '../api/problem';
 import { AuthService } from '../auth/auth.service';
 
 const STATUS_PATH = '/api/v1/subscription/status';
+const SUSPENDED = 'Subscription.SchoolSuspended';
 
 /**
  * S-06 (DEC-723, DEC-731): the access state and limit alerts of the signed-in School Admin's or coach's school, for the
  * shell's banner. Reloaded on every navigation and whenever the API answers with a `Subscription.*` error; the
  * Platform Admin and signed-out users have none. A failed load keeps the last known state (the banner is advisory: the
- * API enforces the state anyway).
+ * API enforces the state anyway). A suspended school's status request is refused too (`Subscription.SchoolSuspended`),
+ * so that answer itself marks the school suspended.
  */
 @Injectable({ providedIn: 'root' })
 export class SubscriptionStatusService {
@@ -23,6 +25,7 @@ export class SubscriptionStatusService {
 
   private readonly current = signal<SubscriptionStatusDto | null>(null);
   private pending: Promise<void> | null = null;
+  private dirty = false;
   private session: string | null = null;
 
   readonly status = this.current.asReadonly();
@@ -41,20 +44,47 @@ export class SubscriptionStatusService {
     if (session === null) {
       return Promise.resolve();
     }
-    this.pending ??= this.api
-      .invoke(apiV1SubscriptionStatusGet)
-      .then(
-        (status) => {
+    if (this.pending) {
+      // A load already on its way may have been answered before the state changed: load once more after it.
+      this.dirty = true;
+      return this.pending;
+    }
+    this.pending = this.load(session);
+    return this.pending;
+  }
+
+  /** The API refused a request because the school is suspended (DEC-717): no status request can say so. */
+  markSuspended(): void {
+    if (this.session === null) {
+      return;
+    }
+    const previous = this.current();
+    this.current.set({
+      hasSubscription: true,
+      planName: previous?.planName ?? null,
+      access: { access: 'Suspended', reason: 'Suspended', since: null, readOnlyFrom: null },
+      limitAlerts: [],
+    });
+  }
+
+  private async load(session: string): Promise<void> {
+    try {
+      do {
+        this.dirty = false;
+        try {
+          const status = await this.api.invoke(apiV1SubscriptionStatusGet);
           if (this.session === session) {
             this.current.set(status);
           }
-        },
-        () => undefined,
-      )
-      .finally(() => {
-        this.pending = null;
-      });
-    return this.pending;
+        } catch (err) {
+          if (toProblem(err).code === SUSPENDED) {
+            this.markSuspended();
+          }
+        }
+      } while (this.dirty && this.session === session);
+    } finally {
+      this.pending = null;
+    }
   }
 }
 
@@ -63,7 +93,10 @@ export const subscriptionInterceptor: HttpInterceptorFn = (req, next) => {
   const status = inject(SubscriptionStatusService);
   return next(req).pipe(
     catchError((err: unknown) => {
-      if (!req.url.includes(STATUS_PATH) && toProblem(err).code.startsWith('Subscription.')) {
+      const code = toProblem(err).code;
+      if (code === SUSPENDED) {
+        status.markSuspended();
+      } else if (!req.url.includes(STATUS_PATH) && code.startsWith('Subscription.')) {
         void status.refresh();
       }
       return throwError(() => err);
