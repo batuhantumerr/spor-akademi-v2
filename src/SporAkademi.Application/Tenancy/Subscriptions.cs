@@ -735,7 +735,6 @@ internal sealed class GetMySubscriptionHandler(SubscriptionReader reader, Abstra
 
 internal sealed class GetSubscriptionStatusHandler(
     Contracts.ISubscriptionGate gate,
-    ISubscriptionRepository subscriptions,
     ISchoolUsageReader usage,
     Abstractions.Authentication.ICurrentUser currentUser) : IQueryHandler<GetSubscriptionStatusQuery, SubscriptionStatusDto>
 {
@@ -748,7 +747,8 @@ internal sealed class GetSubscriptionStatusHandler(
             return Result.Success(new SubscriptionStatusDto(false, null, access, []));
         }
 
-        var own = (await subscriptions.ListAsync([school], cancellationToken)) is [var subscription, ..] ? subscription.EffectiveLimits(plan) : plan.Limits;
+        // From the cached summary (DEC-725): this is read on every navigation of the School Admin and coaches.
+        var own = await gate.LimitsAsync(school, cancellationToken) ?? plan.Limits;
         var alerts = LimitUsageDto.For(await usage.ForSchoolAsync(school, cancellationToken), own).Where(u => u.Level != UsageLevel.Ok).ToList();
         return Result.Success(new SubscriptionStatusDto(true, plan.Name, access, alerts));
     }

@@ -66,6 +66,9 @@ internal sealed class PlanRepository(AppDbContext dbContext) : IPlanRepository
     public Task<Plan?> GetAsync(PlanId id, CancellationToken cancellationToken) =>
         dbContext.Set<Plan>().SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
 
+    public Task<Plan?> FindAsync(PlanId id, CancellationToken cancellationToken) =>
+        dbContext.Set<Plan>().AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
+
     public async Task<IReadOnlyList<Plan>> GetDefaultsAsync(PlanId? except, CancellationToken cancellationToken) =>
         await dbContext.Set<Plan>().Where(p => p.IsDefault && (except == null || p.Id != except)).ToListAsync(cancellationToken);
 

@@ -51,9 +51,7 @@ internal sealed class SubscriptionGate(
             return Result.Success();
         }
 
-        var limits = snapshot.CustomLimits is { Length: 4 } own
-            ? PlanLimits.Create(own[0], own[1], own[2], own[3]).Value
-            : (await plans.GetAsync(PlanId.From(snapshot.PlanId), cancellationToken))?.Limits ?? PlanLimits.Unlimited;
+        var limits = await LimitsOfAsync(snapshot, cancellationToken);
         if (LimitUsage.LimitOf(limits, kind) is not { } limit)
         {
             return Result.Success();
@@ -70,10 +68,18 @@ internal sealed class SubscriptionGate(
         return fits ? Result.Success() : Result.Failure(SubscriptionGateErrors.LimitReachedFor(kind));
     }
 
+    public async Task<PlanLimits?> LimitsAsync(SchoolId school, CancellationToken cancellationToken) =>
+        await SnapshotAsync(school, cancellationToken) is { } snapshot ? await LimitsOfAsync(snapshot, cancellationToken) : null;
+
     public async Task<Plan?> PlanAsync(SchoolId school, CancellationToken cancellationToken) =>
         await SnapshotAsync(school, cancellationToken) is { } snapshot
-            ? await plans.GetAsync(PlanId.From(snapshot.PlanId), cancellationToken)
+            ? await plans.FindAsync(PlanId.From(snapshot.PlanId), cancellationToken)
             : null;
+
+    private async Task<PlanLimits> LimitsOfAsync(SubscriptionSnapshot snapshot, CancellationToken cancellationToken) =>
+        snapshot.CustomLimits is { Length: 4 } own
+            ? PlanLimits.Create(own[0], own[1], own[2], own[3]).Value
+            : (await plans.FindAsync(PlanId.From(snapshot.PlanId), cancellationToken))?.Limits ?? PlanLimits.Unlimited;
 
     private async Task<SubscriptionSnapshot?> SnapshotAsync(SchoolId school, CancellationToken cancellationToken)
     {

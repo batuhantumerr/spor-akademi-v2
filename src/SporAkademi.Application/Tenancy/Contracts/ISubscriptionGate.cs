@@ -19,7 +19,10 @@ public interface ISubscriptionGate
     /// </summary>
     Task<Result> EnsureCanAddAsync(SchoolId school, LimitKind kind, long adding, CancellationToken cancellationToken);
 
-    /// <summary>The plan of the school's subscription, or null without one (for the plan-controlled flags, DEC-727).</summary>
+    /// <summary>The limits that apply to the school (its own or its plan's, DEC-729), or null without a subscription.</summary>
+    Task<PlanLimits?> LimitsAsync(SchoolId school, CancellationToken cancellationToken);
+
+    /// <summary>The plan of the school's subscription, or null without one (for the plan-controlled flags, DEC-727). Untracked and not cached.</summary>
     Task<Plan?> PlanAsync(SchoolId school, CancellationToken cancellationToken);
 }
 
