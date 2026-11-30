@@ -115,7 +115,7 @@ test('a platform admin signs in with a password and a code computed from the set
   });
   await page.getByLabel('Doğrulama kodu').fill(totpCode(secret, 1));
   await page.getByRole('button', { name: 'Doğrula' }).click();
-  await expect(page).toHaveURL(/\/platform\/schools$/);
+  await expect(page).toHaveURL(/\/platform\/summary$/);
   await page.unroute('**/api/v1/auth/mfa/verify');
   expect(verifiedToken).toBeTruthy();
   platformToken = verifiedToken!;

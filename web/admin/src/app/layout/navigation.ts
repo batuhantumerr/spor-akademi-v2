@@ -1,4 +1,5 @@
 import {
+  LucideBadgeCheck,
   LucideBuilding,
   LucideCalendarCheck,
   LucideCalendarDays,
@@ -12,6 +13,7 @@ import {
   LucideListChecks,
   LucideMapPin,
   LucideMegaphone,
+  LucidePackage,
   LucidePercent,
   LucideReceipt,
   LucideScrollText,
@@ -60,7 +62,9 @@ function menuFor(role: Role | null): NavSection[] {
       return [
         {
           items: [
+            { label: ui.nav.summary, path: '/platform/summary', icon: LucideLayoutDashboard },
             { label: ui.nav.schools, path: '/platform/schools', icon: LucideBuilding },
+            { label: ui.nav.plans, path: '/platform/plans', icon: LucidePackage },
             { label: ui.nav.platformAdmins, path: '/platform/admins', icon: LucideShieldCheck },
             { label: ui.nav.jobs, path: '/platform/jobs', icon: LucideListChecks },
             { label: ui.nav.security, path: '/security', icon: LucideKeyRound },
@@ -113,6 +117,7 @@ function menuFor(role: Role | null): NavSection[] {
               icon: LucideShieldCheck,
             },
             { label: ui.nav.billingRules, path: '/settings/billing-rules', icon: LucidePercent },
+            { label: ui.nav.subscription, path: '/settings/subscription', icon: LucideBadgeCheck },
             { label: ui.nav.auditLog, path: '/settings/audit-log', icon: LucideScrollText },
             { label: ui.nav.security, path: '/security', icon: LucideKeyRound },
           ],

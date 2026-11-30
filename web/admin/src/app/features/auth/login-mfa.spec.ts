@@ -96,7 +96,7 @@ describe('LoginPage two-step verification (P5-01)', () => {
     backend.expectOne('/api/v1/me').flush(platformAdmin);
     await settle(fixture);
 
-    expect(navigate).toHaveBeenCalledWith('/platform/schools');
+    expect(navigate).toHaveBeenCalledWith('/platform/summary');
   });
 
   it('switches to a recovery code and back', async () => {
@@ -187,7 +187,7 @@ describe('LoginPage two-step verification (P5-01)', () => {
       .find((b) => b.textContent?.trim() === ui.mfa.setup.continue)!
       .click();
 
-    expect(navigate).toHaveBeenCalledWith('/platform/schools');
+    expect(navigate).toHaveBeenCalledWith('/platform/summary');
   });
 });
 

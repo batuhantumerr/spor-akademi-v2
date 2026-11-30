@@ -49,6 +49,14 @@ export const routes: Routes = [
         path: 'platform',
         canActivate: [roleGuard('PlatformAdmin')],
         children: [
+          { path: '', pathMatch: 'full', redirectTo: 'summary' },
+          {
+            // S-06 (DEC-722): subscriptions, revenue and receivables at a glance.
+            path: 'summary',
+            title: () => ui.nav.summary,
+            loadComponent: () =>
+              import('./features/platform/summary.page').then((m) => m.PlatformSummaryPage),
+          },
           {
             path: 'schools',
             title: () => ui.nav.schools,
@@ -60,6 +68,12 @@ export const routes: Routes = [
             title: () => ui.nav.schools,
             loadComponent: () =>
               import('./features/platform/school-detail.page').then((m) => m.SchoolDetailPage),
+          },
+          {
+            // S-06 (DEC-712): SaaS plans.
+            path: 'plans',
+            title: () => ui.nav.plans,
+            loadComponent: () => import('./features/platform/plans.page').then((m) => m.PlansPage),
           },
           {
             // V1-03 (DEC-688): resetting another Platform Admin's two-step verification.
@@ -222,6 +236,13 @@ export const routes: Routes = [
             title: () => ui.nav.auditLog,
             loadComponent: () =>
               import('./features/settings/audit-log.page').then((m) => m.AuditLogPage),
+          },
+          {
+            // S-06 (DEC-723): the school's subscription, read-only.
+            path: 'settings/subscription',
+            title: () => ui.nav.subscription,
+            loadComponent: () =>
+              import('./features/subscription/subscription.page').then((m) => m.SubscriptionPage),
           },
           {
             path: 'settings/billing-rules',
