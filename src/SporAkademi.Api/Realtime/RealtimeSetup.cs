@@ -2,10 +2,10 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.StackExchangeRedis;
 using Microsoft.Extensions.Options;
+using SporAkademi.Api.Authentication;
 using SporAkademi.Api.Security;
 using SporAkademi.Application.Abstractions.Realtime;
 using StackExchange.Redis;
-using SporAkademi.Api.Authentication;
 
 namespace SporAkademi.Api.Realtime;
 
