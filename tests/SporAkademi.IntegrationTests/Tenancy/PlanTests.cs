@@ -151,6 +151,76 @@ public sealed class PlanTests(DatabaseFixture database) : IntegrationTest(databa
     }
 
     [Fact]
+    public async Task An_update_without_the_default_mark_keeps_it_and_names_the_changed_fields()
+    {
+        var id = await CreateAsync(NewPlan(isDefault: true));
+        var body = new
+        {
+            name = "Standart Plus",
+            billingPeriod = "Yearly",
+            basePrice = new { amount = "500", currency = "TRY" },
+            tiers = new object[] { new { upToStudents = (int?)null, price = new { amount = "100", currency = "TRY" } } },
+            limits = new { students = 200, coaches = 10, groups = (int?)null, storageMb = 1024 },
+            features = new[] { "reports" },
+        };
+
+        var updated = await _platform.PutAsJsonAsync($"/api/v1/platform/plans/{id}", body, Ct);
+
+        updated.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var plan = await updated.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        plan.GetProperty("isDefault").GetBoolean().ShouldBeTrue();
+        plan.GetProperty("trialDays").GetInt32().ShouldBe(Plan.DefaultTrialDays);
+        var entry = await AcrossSchoolsAsync(db => db.Set<AuditEntry>().IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(e => e.EntityType == AuditEntityType.Plan && e.Action == AuditAction.Update, Ct));
+        entry.Fields.ShouldBe(
+            [nameof(Plan.BillingPeriod), nameof(Plan.Description), nameof(Plan.Name), nameof(Plan.Tiers)],
+            ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task An_update_with_the_default_mark_off_removes_it()
+    {
+        var id = await CreateAsync(NewPlan(isDefault: true));
+
+        var updated = await _platform.PutAsJsonAsync($"/api/v1/platform/plans/{id}", NewPlan(isDefault: false), Ct);
+
+        (await updated.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("isDefault").GetBoolean().ShouldBeFalse();
+    }
+
+    public static TheoryData<string, string> InvalidBodies() => new()
+    {
+        { """{"limits":{"students":0}}""", "Plan.InvalidLimits" },
+        { """{"features":["no-such"]}""", "Plan.UnknownFeature" },
+        { """{"features":["reports","reports"]}""", "Plan.UnknownFeature" },
+        { """{"features":[null]}""", "Plan.UnknownFeature" },
+        { """{"basePrice":null}""", "Field.Required" },
+        { """{"limits":null}""", "Field.Required" },
+        { """{"tiers":[{"upToStudents":null,"price":null}]}""", "Money.Invalid" },
+        { """{"basePrice":{"amount":"9999999999.99","currency":"TRY"}}""", "Money.Invalid" },
+        { """{"trialDays":91}""", "Field.Invalid" },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidBodies))]
+    public async Task Invalid_parts_are_field_errors(string patch, string code)
+    {
+        var body = JsonSerializer.SerializeToNode(NewPlan())!.AsObject();
+        foreach (var (key, value) in System.Text.Json.Nodes.JsonNode.Parse(patch)!.AsObject().ToList())
+        {
+            body[key] = value?.DeepClone();
+        }
+
+        var response = await _platform.PostAsync(
+            "/api/v1/platform/plans",
+            new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
+            Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("errors");
+        errors.EnumerateObject().SelectMany(e => e.Value.EnumerateArray().Select(v => v.GetString())).ShouldContain(code);
+    }
+
+    [Fact]
     public async Task Unknown_plans_are_not_found()
     {
         var response = await _platform.GetAsync($"/api/v1/platform/plans/{Guid.CreateVersion7()}", Ct);

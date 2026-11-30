@@ -11,6 +11,7 @@ using SporAkademi.Domain.Students;
 using SporAkademi.Domain.Tenancy;
 using SporAkademi.Infrastructure.Attendance;
 using SporAkademi.Infrastructure.Billing;
+using SporAkademi.Infrastructure.Tenancy;
 
 namespace SporAkademi.Infrastructure.Persistence;
 
@@ -31,6 +32,8 @@ internal static class ConstraintErrors
     private static readonly Dictionary<string, Error> UniqueByConstraint = new(StringComparer.Ordinal)
     {
         ["ix_schools_slug"] = SchoolErrors.SlugTaken,
+        [PlanConfiguration.CodeIndex] = PlanErrors.CodeTaken,
+        [PlanConfiguration.DefaultIndex] = PersistenceErrors.ConcurrencyConflict,
         ["ix_sports_tenant_id_name_key"] = SportErrors.NameTaken,
         ["ix_facilities_tenant_id_name_key"] = FacilityErrors.NameTaken,
         ["ix_users_email"] = UserErrors.EmailTaken,

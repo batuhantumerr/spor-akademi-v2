@@ -14,6 +14,10 @@ namespace SporAkademi.Infrastructure.Tenancy;
 internal sealed class PlanConfiguration : IEntityTypeConfiguration<Plan>
 {
     public const string Table = "plans";
+    public const string CodeIndex = "ix_plans_code";
+
+    /// <summary>At most one default plan (DEC-724); a concurrent second default fails the save as a conflict.</summary>
+    public const string DefaultIndex = "ix_plans_is_default";
 
     public void Configure(EntityTypeBuilder<Plan> builder)
     {
@@ -23,7 +27,8 @@ internal sealed class PlanConfiguration : IEntityTypeConfiguration<Plan>
             t.HasCheckConstraint("ck_plans_base_price", "base_price_amount >= 0");
         });
         builder.HasKey(p => p.Id);
-        builder.HasIndex(p => p.Code).IsUnique();
+        builder.HasIndex(p => p.Code).IsUnique().HasDatabaseName(CodeIndex);
+        builder.HasIndex(p => p.IsDefault).IsUnique().HasFilter("is_default").HasDatabaseName(DefaultIndex);
         builder.Property(p => p.Name).HasMaxLength(Plan.NameMaxLength);
         builder.Property(p => p.Description).HasMaxLength(Plan.DescriptionMaxLength);
         builder.Property(p => p.BillingPeriod).HasConversion<string>().HasMaxLength(16);

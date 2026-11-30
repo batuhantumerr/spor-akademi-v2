@@ -260,8 +260,9 @@ public sealed class Plan : AggregateRoot<PlanId>
     }
 
     /// <summary>One to <see cref="MaxTiers"/> tiers, strictly increasing bounds, only the last one unbounded.</summary>
-    private static bool AreValidTiers(IReadOnlyList<PlanTier> tiers)
+    public static bool AreValidTiers(IReadOnlyList<PlanTier> tiers)
     {
+        ArgumentNullException.ThrowIfNull(tiers);
         if (tiers.Count is 0 or > MaxTiers || tiers[^1].UpToStudents is not null)
         {
             return false;
@@ -281,8 +282,13 @@ public sealed class Plan : AggregateRoot<PlanId>
         return true;
     }
 
-    private static bool CanAddAll(Money basePrice, IReadOnlyList<PlanTier> tiers) =>
-        tiers.All(t => basePrice.Amount + t.Price <= Money.MaxAmount);
+    /// <summary>The base price plus any tier stays a valid amount.</summary>
+    public static bool CanAddAll(Money basePrice, IReadOnlyList<PlanTier> tiers)
+    {
+        ArgumentNullException.ThrowIfNull(basePrice);
+        ArgumentNullException.ThrowIfNull(tiers);
+        return tiers.All(t => basePrice.Amount + t.Price <= Money.MaxAmount);
+    }
 }
 
 public static class PlanErrors

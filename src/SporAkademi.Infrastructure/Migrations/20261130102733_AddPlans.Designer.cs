@@ -13,7 +13,7 @@ using SporAkademi.Infrastructure.Persistence;
 namespace SporAkademi.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261130083654_AddPlans")]
+    [Migration("20261130102733_AddPlans")]
     partial class AddPlans
     {
         /// <inheritdoc />
@@ -2670,6 +2670,11 @@ namespace SporAkademi.Infrastructure.Migrations
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasDatabaseName("ix_plans_code");
+
+                    b.HasIndex("IsDefault")
+                        .IsUnique()
+                        .HasDatabaseName("ix_plans_is_default")
+                        .HasFilter("is_default");
 
                     b.ToTable("plans", "tenancy", t =>
                         {

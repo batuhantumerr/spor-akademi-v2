@@ -16,8 +16,8 @@ internal sealed record CreatePlanRequest(
     IReadOnlyList<PlanTierDto> Tiers,
     PlanLimitsDto Limits,
     IReadOnlyList<string> Features,
-    int TrialDays,
-    bool IsDefault)
+    int? TrialDays,
+    bool? IsDefault)
 {
     public PlanInput ToInput() => new(Name, Description, BillingPeriod, BasePrice, Tiers, Limits, Features, TrialDays, IsDefault);
 }
@@ -56,7 +56,9 @@ internal static class PlanEndpoints
         }
 
         var plan = await reader.Handle(new GetPlanQuery(created.Value), cancellationToken);
-        return TypedResults.Created($"/api/v1/platform/plans/{created.Value}", plan.Value);
+        return plan.IsSuccess
+            ? TypedResults.Created($"/api/v1/platform/plans/{created.Value}", plan.Value)
+            : ProblemResults.Problem(plan.Error);
     }
 
     private static async Task<IResult> UpdatePlan(

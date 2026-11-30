@@ -23,7 +23,11 @@ public sealed record PlanLimitsDto(int? Students, int? Coaches, int? Groups, int
     public Result<PlanLimits> ToLimits() => PlanLimits.Create(Students, Coaches, Groups, StorageMb);
 }
 
-/// <summary>Everything the Platform Admin enters for a plan (S-02); the code is set once, at creation.</summary>
+/// <summary>
+/// Everything the Platform Admin enters for a plan (S-02); the code is set once, at creation. An empty
+/// <c>TrialDays</c> is the default of 14 days (DEC-712); an empty <c>IsDefault</c> keeps the plan's mark as it is
+/// (false for a new plan), so a client that leaves it out cannot drop the default by accident.
+/// </summary>
 public sealed record PlanInput(
     string Name,
     string? Description,
@@ -32,8 +36,8 @@ public sealed record PlanInput(
     IReadOnlyList<PlanTierDto> Tiers,
     PlanLimitsDto Limits,
     IReadOnlyList<string> Features,
-    int TrialDays,
-    bool IsDefault);
+    int? TrialDays,
+    bool? IsDefault);
 
 public sealed record PlanDto(
     Guid Id,
@@ -112,12 +116,16 @@ internal sealed class PlanInputValidator : AbstractValidator<PlanInput>
             .NotEmpty().WithErrorCode(CommonErrors.FieldRequired.Code)
             .Must(t => t.All(x => x?.Price is not null && x.Price.ToMoney().IsSuccess)).WithErrorCode(Money.Invalid.Code)
             .Must(t => ToTiers(t).IsSuccess).WithErrorCode(PlanErrors.InvalidTiers.Code);
+        RuleFor(p => p).Must(p => Domain.Tenancy.Plan.CanAddAll(p.BasePrice.ToMoney().Value, ToTiers(p.Tiers).Value))
+            .When(p => p.BasePrice?.ToMoney().IsSuccess == true && p.Tiers is not null && ToTiers(p.Tiers).IsSuccess)
+            .OverridePropertyName("tiers")
+            .WithErrorCode(Money.Invalid.Code);
         RuleFor(p => p.Limits).Cascade(CascadeMode.Stop)
             .NotNull().WithErrorCode(CommonErrors.FieldRequired.Code)
             .Must(l => l.ToLimits().IsSuccess).WithErrorCode(PlanErrors.InvalidLimits.Code);
         RuleFor(p => p.Features).Cascade(CascadeMode.Stop)
             .NotNull().WithErrorCode(CommonErrors.FieldRequired.Code)
-            .Must(f => f.All(k => FeatureCatalog.Find(k) is not null) && f.Distinct(StringComparer.Ordinal).Count() == f.Count)
+            .Must(f => f.All(k => k is not null && FeatureCatalog.Find(k) is not null) && f.Distinct(StringComparer.Ordinal).Count() == f.Count)
             .WithErrorCode(PlanErrors.UnknownFeature.Code);
         RuleFor(p => p.TrialDays).InclusiveBetween(0, Domain.Tenancy.Plan.MaxTrialDays).WithErrorCode(CommonErrors.FieldInvalid.Code);
     }
@@ -128,6 +136,11 @@ internal sealed class PlanInputValidator : AbstractValidator<PlanInput>
         var list = new List<PlanTier>();
         foreach (var dto in tiers)
         {
+            if (dto?.Price is null)
+            {
+                return Result.Failure<IReadOnlyList<PlanTier>>(PlanErrors.InvalidTiers);
+            }
+
             var price = dto.Price.ToMoney();
             var tier = price.IsSuccess ? PlanTier.Create(dto.UpToStudents, price.Value) : Result.Failure<PlanTier>(price.Error);
             if (tier.IsFailure)
@@ -138,10 +151,9 @@ internal sealed class PlanInputValidator : AbstractValidator<PlanInput>
             list.Add(tier.Value);
         }
 
-        var probe = Domain.Tenancy.Plan.Create(
-            Slug.Create("probe").Value,
-            new PlanDefinition("probe", null, BillingPeriod.Monthly, Money.Zero, list, PlanLimits.Unlimited, [], 0));
-        return probe.IsSuccess ? Result.Success<IReadOnlyList<PlanTier>>(list) : Result.Failure<IReadOnlyList<PlanTier>>(PlanErrors.InvalidTiers);
+        return Domain.Tenancy.Plan.AreValidTiers(list)
+            ? Result.Success<IReadOnlyList<PlanTier>>(list)
+            : Result.Failure<IReadOnlyList<PlanTier>>(PlanErrors.InvalidTiers);
     }
 
     /// <summary>The definition the domain takes; the validator has checked every part.</summary>
@@ -153,7 +165,7 @@ internal sealed class PlanInputValidator : AbstractValidator<PlanInput>
         ToTiers(input.Tiers).Value,
         input.Limits.ToLimits().Value,
         input.Features,
-        input.TrialDays);
+        input.TrialDays ?? Domain.Tenancy.Plan.DefaultTrialDays);
 }
 
 internal sealed class CreatePlanValidator : AbstractValidator<CreatePlanCommand>
@@ -205,7 +217,7 @@ internal sealed class CreatePlanHandler(IPlanRepository plans, IAuditTrail audit
         }
 
         var plan = created.Value;
-        if (command.Plan.IsDefault)
+        if (command.Plan.IsDefault == true)
         {
             await PlanDefaults.MoveToAsync(plans, plan, cancellationToken);
         }
@@ -226,13 +238,14 @@ internal sealed class UpdatePlanHandler(IPlanRepository plans, IAuditTrail audit
             return Result.Failure<Unit>(PlanErrors.NotFound);
         }
 
+        var before = PlanAudit.Snapshot(plan);
         var updated = plan.Update(PlanInputValidator.ToDefinition(command.Plan));
         if (updated.IsFailure)
         {
             return Result.Failure<Unit>(updated.Error);
         }
 
-        if (command.Plan.IsDefault && !plan.IsDefault)
+        if (command.Plan.IsDefault == true && !plan.IsDefault)
         {
             var made = plan.MakeDefault();
             if (made.IsFailure)
@@ -242,12 +255,12 @@ internal sealed class UpdatePlanHandler(IPlanRepository plans, IAuditTrail audit
 
             await PlanDefaults.MoveToAsync(plans, plan, cancellationToken);
         }
-        else if (!command.Plan.IsDefault)
+        else if (command.Plan.IsDefault == false)
         {
             plan.ClearDefault();
         }
 
-        audit.Add(PlanAudit.Record(AuditAction.Update, plan.Id));
+        audit.Add(PlanAudit.Record(AuditAction.Update, plan.Id, [.. PlanAudit.ChangedFields(before, PlanAudit.Snapshot(plan))]));
         return Result.Success(Unit.Value);
     }
 }
@@ -284,7 +297,7 @@ internal sealed class RestorePlanHandler(IPlanRepository plans, IAuditTrail audi
 
 internal static class PlanDefaults
 {
-    /// <summary>Makes <paramref name="plan"/> the only default (DEC-724); a unique partial index is the backstop.</summary>
+    /// <summary>Makes <paramref name="plan"/> the only default (DEC-724); the unique partial index on the mark is the backstop for concurrent saves.</summary>
     public static async Task MoveToAsync(IPlanRepository plans, Plan plan, CancellationToken cancellationToken)
     {
         foreach (var other in await plans.GetDefaultsAsync(plan.Id, cancellationToken))
@@ -301,4 +314,21 @@ internal static class PlanAudit
 {
     public static AuditRecord Record(AuditAction action, PlanId plan, params string[] fields) =>
         new(action, AuditEntityType.Plan, plan.Value, fields, PlatformLevel: true);
+
+    /// <summary>The plan's values by field name, compared as text, to name the changed fields (never their values).</summary>
+    public static Dictionary<string, string> Snapshot(Plan plan) => new(StringComparer.Ordinal)
+    {
+        [nameof(Plan.Name)] = plan.Name,
+        [nameof(Plan.Description)] = plan.Description ?? string.Empty,
+        [nameof(Plan.BillingPeriod)] = plan.BillingPeriod.ToString(),
+        [nameof(Plan.BasePrice)] = plan.BasePrice.ToString(),
+        [nameof(Plan.Tiers)] = string.Join(';', plan.Tiers.Select(t => $"{t.UpToStudents}:{t.Price}")),
+        [nameof(Plan.Limits)] = plan.Limits.ToString(),
+        [nameof(Plan.Features)] = string.Join(';', plan.Features),
+        [nameof(Plan.TrialDays)] = plan.TrialDays.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        [nameof(Plan.IsDefault)] = plan.IsDefault.ToString(),
+    };
+
+    public static IEnumerable<string> ChangedFields(Dictionary<string, string> before, Dictionary<string, string> after) =>
+        before.Where(b => !string.Equals(b.Value, after[b.Key], StringComparison.Ordinal)).Select(b => b.Key);
 }

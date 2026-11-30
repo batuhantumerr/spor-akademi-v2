@@ -2668,6 +2668,11 @@ namespace SporAkademi.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_plans_code");
 
+                    b.HasIndex("IsDefault")
+                        .IsUnique()
+                        .HasDatabaseName("ix_plans_is_default")
+                        .HasFilter("is_default");
+
                     b.ToTable("plans", "tenancy", t =>
                         {
                             t.HasCheckConstraint("ck_plans_base_price", "base_price_amount >= 0");

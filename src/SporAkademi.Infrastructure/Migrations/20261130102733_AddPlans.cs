@@ -53,6 +53,14 @@ namespace SporAkademi.Infrastructure.Migrations
                 column: "code",
                 unique: true);
 
+            migrationBuilder.CreateIndex(
+                name: "ix_plans_is_default",
+                schema: "tenancy",
+                table: "plans",
+                column: "is_default",
+                unique: true,
+                filter: "is_default");
+
             migrationBuilder.Sql(RowLevelSecurity.ForCatalogTable("tenancy", "plans"));
             migrationBuilder.Sql(RowLevelSecurity.PlatformWritesOnly("tenancy", "plans"));
         }
