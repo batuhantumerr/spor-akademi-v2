@@ -50,6 +50,12 @@ public sealed class RowLevelSecurityTests(DatabaseFixture database) : IdentityTe
     /// </summary>
     private static readonly string[] CatalogTables = ["tenancy.plans"];
 
+    /// <summary>
+    /// Catalogs without a school column (S-02, DEC-731): every scope reads every row; restrictive policies let only work
+    /// without a school write them.
+    /// </summary>
+    private static readonly string[] CatalogTables = ["tenancy.plans"];
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
