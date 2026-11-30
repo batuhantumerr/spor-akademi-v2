@@ -114,6 +114,13 @@ public static class DependencyInjection
         services.AddScoped<ISchoolRepository, SchoolRepository>();
         services.AddScoped<ISchoolFeatureRepository, SchoolFeatureRepository>();
         services.AddScoped<IPlanRepository, PlanRepository>();
+        services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
+        services.AddScoped<ISchoolUsageReader, SchoolUsageReader>();
+        services.AddSingleton<ISubscriptionSettings, ConfiguredSubscriptionSettings>();
+        services.AddOptions<SubscriptionOptions>()
+            .Bind(configuration.GetSection(SubscriptionOptions.Section))
+            .Validate(o => o.GraceDays is >= 0 and <= 60, "Subscriptions:GraceDays must be between 0 and 60.")
+            .ValidateOnStart();
         services.AddSingleton<IFeatureDefaults, ConfiguredFeatureDefaults>();
         services.AddOptions<FeatureOptions>()
             .Bind(configuration.GetSection(FeatureOptions.Section))

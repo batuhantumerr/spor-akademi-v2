@@ -185,6 +185,11 @@ internal sealed class PersonalDataAuditInterceptor(AuditTrailBuffer buffer) : Sa
                 change.Reason = record.Reason;
                 change.Fields.UnionWith(record.Fields);
             }
+            else if (record.School is { } named)
+            {
+                // A record of a named school written without one (the Platform Admin, S-03, DEC-721).
+                context.Add(buffer.Entry(named, record));
+            }
             else if (record.PlatformLevel)
             {
                 // A record of no school (V1-03, DEC-689): row level security lets only work without a school write it.

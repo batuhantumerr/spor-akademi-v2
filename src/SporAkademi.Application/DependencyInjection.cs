@@ -44,6 +44,8 @@ public static class DependencyInjection
         services.AddScoped<Students.GuardianAftercare>();
         services.AddScoped<Billing.ParentCheckout>();
         services.AddScoped<Tenancy.IFeatureFlags, Tenancy.FeatureFlags>();
+        services.AddScoped<Tenancy.SubscriptionReader>();
+        services.AddScoped<Tenancy.SubscriptionCommandContext>();
         return services.AddHandlersFrom(typeof(DependencyInjection).Assembly);
     }
 

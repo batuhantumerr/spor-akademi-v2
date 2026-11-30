@@ -46,6 +46,7 @@ internal static class JobsRegistration
         services.AddScoped<OnlinePaymentReconcileJob>();
         services.AddScoped<StudentAnonymizationJob>();
         services.AddScoped<DuesReminderJob>();
+        services.AddScoped<Tenancy.SubscriptionRenewalJob>();
         services.AddScoped<BillingPeriodCloseJob>();
         services.AddScoped<Audit.AuditRetentionJob>();
         services.AddSingleton<JobsDashboardSessions>();

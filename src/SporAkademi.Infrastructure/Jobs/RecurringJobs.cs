@@ -39,6 +39,8 @@ internal static class RecurringJobs
         manager.AddOrUpdate<OnlinePaymentReconcileJob>(OnlinePaymentReconcileJob.JobId, job => job.RunAsync(CancellationToken.None), jobs.OnlinePaymentReconcileCron, utc);
         manager.AddOrUpdate<StudentAnonymizationJob>(StudentAnonymizationJob.JobId, job => job.RunAsync(CancellationToken.None), jobs.StudentAnonymizationCron, utc);
         manager.AddOrUpdate<DuesReminderJob>(DuesReminderJob.JobId, job => job.RunAsync(CancellationToken.None), jobs.DuesReminderCron, utc);
+        manager.AddOrUpdate<Tenancy.SubscriptionRenewalJob>(
+            Tenancy.SubscriptionRenewalJob.JobId, job => job.RunAsync(CancellationToken.None), jobs.SubscriptionRenewalCron, utc);
         manager.AddOrUpdate<BillingPeriodCloseJob>(BillingPeriodCloseJob.JobId, job => job.RunAsync(CancellationToken.None), jobs.BillingPeriodCloseCron, utc);
         manager.AddOrUpdate<Audit.AuditRetentionJob>(Audit.AuditRetentionJob.JobId, job => job.RunAsync(CancellationToken.None), jobs.AuditRetentionCron, utc);
         manager.AddOrUpdate<Identity.MfaSecretRotationJob>(Identity.MfaSecretRotationJob.JobId, job => job.RunAsync(CancellationToken.None), jobs.MfaSecretRotationCron, utc);

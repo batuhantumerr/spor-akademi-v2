@@ -31,6 +31,9 @@ public sealed class JobsOptions
 
     /// <summary>Students anonymized per transaction (DEC-362).</summary>
     public int AnonymizationBatchSize { get; set; } = 100;
+    /// <summary>Subscription renewal (S-03, DEC-728): 03:00 UTC, after every school's day has turned over in Türkiye.</summary>
+    public string SubscriptionRenewalCron { get; set; } = "0 3 * * *";
+
     /// <summary>Fee reminders (P2-F4, DEC-355): 06:00 UTC, 09:00 in Istanbul.</summary>
     public string DuesReminderCron { get; set; } = "0 6 * * *";
 
@@ -65,6 +68,7 @@ public sealed class JobsOptions
         && IsCron(StudentAnonymizationCron)
         && AnonymizationBatchSize is > 0 and <= 1_000
         && IsCron(DuesReminderCron)
+        && IsCron(SubscriptionRenewalCron)
         && IsCron(BillingPeriodCloseCron)
         && IsCron(AuditRetentionCron)
         && IsCron(MfaSecretRotationCron)
