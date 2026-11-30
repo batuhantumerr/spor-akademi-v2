@@ -234,4 +234,61 @@ public sealed class SubscriptionTests
         subscription.SetTrialEnd(new DateOnly(2027, 1, 31), Day1).IsSuccess.ShouldBeTrue();
         Paid().SetTrialEnd(new DateOnly(2027, 1, 31), Day1).Error.ShouldBe(SubscriptionErrors.NotTrialing);
     }
+
+    [Theory]
+    [InlineData("2027-01-31", "2027-02-27", "2027-02-28", "2027-03-30")]
+    [InlineData("2027-01-30", "2027-02-27", "2027-02-28", "2027-03-29")]
+    [InlineData("2027-01-15", "2027-02-14", "2027-02-15", "2027-03-14")]
+    public void Monthly_periods_keep_the_day_of_the_first_period(string start, string firstEnd, string secondStart, string secondEnd)
+    {
+        var first = DateOnly.Parse(start, System.Globalization.CultureInfo.InvariantCulture);
+        var subscription = Subscription.Start(School, NewPlan(), first, 0, 10).Value;
+
+        subscription.CatchUp(DateOnly.Parse(secondStart, System.Globalization.CultureInfo.InvariantCulture), NewPlan(), 10).ShouldBe(1);
+
+        subscription.Charges[0].PeriodEnd.ShouldBe(DateOnly.Parse(firstEnd, System.Globalization.CultureInfo.InvariantCulture));
+        subscription.Charges[1].PeriodStart.ShouldBe(DateOnly.Parse(secondStart, System.Globalization.CultureInfo.InvariantCulture));
+        subscription.Charges[1].PeriodEnd.ShouldBe(DateOnly.Parse(secondEnd, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void A_yearly_period_from_the_29th_of_february_keeps_the_anchor()
+    {
+        var subscription = Subscription.Start(School, NewPlan(BillingPeriod.Yearly, 0), new DateOnly(2028, 2, 29), 0, 10).Value;
+
+        subscription.PeriodEnd.ShouldBe(new DateOnly(2029, 2, 27));
+    }
+
+    [Fact]
+    public void A_cancelled_subscription_is_not_renewed_by_hand()
+    {
+        var subscription = Paid();
+        subscription.Cancel(Day1);
+
+        subscription.Renew(Day1, NewPlan(), 10).Error.ShouldBe(SubscriptionErrors.AlreadyCancelled);
+    }
+
+    [Fact]
+    public void Renewing_during_the_trial_starts_the_first_period_today_and_renewing_again_queues_the_next()
+    {
+        var subscription = Subscription.Start(School, NewPlan(), Day1, 14, 0).Value;
+
+        subscription.Renew(new DateOnly(2026, 12, 5), NewPlan(), 10).IsSuccess.ShouldBeTrue();
+        subscription.TrialEndsOn.ShouldBe(new DateOnly(2026, 12, 4));
+        subscription.PeriodStart.ShouldBe(new DateOnly(2026, 12, 5));
+
+        subscription.Renew(new DateOnly(2026, 12, 6), NewPlan(), 10).IsSuccess.ShouldBeTrue();
+        subscription.PeriodStart.ShouldBe(new DateOnly(2027, 1, 5));
+    }
+
+    [Fact]
+    public void Every_change_raises_the_revision_so_the_root_row_guards_it()
+    {
+        var subscription = Paid();
+        var before = subscription.Revision;
+
+        subscription.RecordPayment(subscription.Charges[0].Id, Money.Try(1m), Day1, SubscriptionPaymentMethod.Cash, null, null);
+
+        subscription.Revision.ShouldBeGreaterThan(before);
+    }
 }

@@ -143,6 +143,18 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
 
     public IReadOnlyList<SubscriptionCharge> Charges => _charges;
 
+    /// <summary>
+    /// Raised by every change, those of charges and payments too, so the root row's version check (<c>xmin</c>) guards
+    /// them: two concurrent payments on one charge cannot both pass the balance check (one gets Concurrency.Conflict).
+    /// </summary>
+    public int Revision { get; private set; }
+
+    /// <summary>
+    /// The day of the month periods start on, from the first period (DEC-732): a month without that day starts the period
+    /// on its last day, and the next month goes back to the anchor, so the day never drifts.
+    /// </summary>
+    public int? AnchorDay { get; private set; }
+
     public SubscriptionStatus Status =>
         SuspendedAt is not null ? SubscriptionStatus.Suspended
         : CancelledOn is not null ? SubscriptionStatus.Cancelled
@@ -193,6 +205,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         }
 
         PlanId = plan.Id;
+        Touch();
         return Result.Success();
     }
 
@@ -210,6 +223,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         }
 
         TrialEndsOn = endsOn;
+        Touch();
         return Result.Success();
     }
 
@@ -223,6 +237,12 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         if (SuspendedAt is not null)
         {
             return Result.Failure(SubscriptionErrors.Suspended);
+        }
+
+        // A cancelled subscription is not renewed (DEC-714): reactivate it first.
+        if (CancelledOn is not null)
+        {
+            return Result.Failure(SubscriptionErrors.AlreadyCancelled);
         }
 
         if (Phase == SubscriptionPhase.Trialing)
@@ -264,12 +284,24 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         return opened;
     }
 
-    public void SetAutoRenew(bool autoRenew) => AutoRenew = autoRenew;
+    public void SetAutoRenew(bool autoRenew)
+    {
+        AutoRenew = autoRenew;
+        Touch();
+    }
 
     /// <summary>The price per period agreed with this school, or null for the plan's price.</summary>
-    public void SetCustomPrice(Money? price) => CustomPrice = price?.Amount;
+    public void SetCustomPrice(Money? price)
+    {
+        CustomPrice = price?.Amount;
+        Touch();
+    }
 
-    public void SetCustomLimits(PlanLimits? limits) => CustomLimits = limits;
+    public void SetCustomLimits(PlanLimits? limits)
+    {
+        CustomLimits = limits;
+        Touch();
+    }
 
     /// <summary>Ends with the current period or trial; a trial cancelled is never charged (DEC-731).</summary>
     public Result Cancel(DateOnly today)
@@ -280,6 +312,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         }
 
         CancelledOn = today;
+        Touch();
         return Result.Success();
     }
 
@@ -291,6 +324,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         }
 
         CancelledOn = null;
+        Touch();
         return Result.Success();
     }
 
@@ -309,6 +343,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
 
         SuspendedAt = now;
         SuspensionReason = trimmed;
+        Touch();
         return Result.Success();
     }
 
@@ -326,6 +361,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
 
         SuspendedAt = null;
         SuspensionReason = null;
+        Touch();
         if (AutoRenew && CancelledOn is null && CoveredUntil is { } covered && covered < today)
         {
             if (Phase == SubscriptionPhase.Trialing)
@@ -352,18 +388,40 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
             return Result.Failure<SubscriptionPayment>(SubscriptionErrors.ChargeNotFound);
         }
 
-        return charge.RecordPayment(amount, paidOn, method, reference, note);
+        var payment = charge.RecordPayment(amount, paidOn, method, reference, note);
+        if (payment.IsSuccess)
+        {
+            Touch();
+        }
+
+        return payment;
     }
 
-    public Result VoidCharge(SubscriptionChargeId chargeId, string reason, DateTimeOffset now) =>
-        _charges.SingleOrDefault(c => c.Id == chargeId) is { } charge
+    public Result VoidCharge(SubscriptionChargeId chargeId, string reason, DateTimeOffset now)
+    {
+        var voided = _charges.SingleOrDefault(c => c.Id == chargeId) is { } charge
             ? charge.Void(reason, now)
             : Result.Failure(SubscriptionErrors.ChargeNotFound);
+        if (voided.IsSuccess)
+        {
+            Touch();
+        }
 
-    public Result VoidPayment(SubscriptionPaymentId paymentId, string reason, DateTimeOffset now) =>
-        _charges.SelectMany(c => c.Payments).SingleOrDefault(p => p.Id == paymentId) is { } payment
+        return voided;
+    }
+
+    public Result VoidPayment(SubscriptionPaymentId paymentId, string reason, DateTimeOffset now)
+    {
+        var voided = _charges.SelectMany(c => c.Payments).SingleOrDefault(p => p.Id == paymentId) is { } payment
             ? payment.Void(reason, now)
             : Result.Failure(SubscriptionErrors.PaymentNotFound);
+        if (voided.IsSuccess)
+        {
+            Touch();
+        }
+
+        return voided;
+    }
 
     /// <summary>
     /// The access on <paramref name="today"/> (DEC-715, DEC-728): suspended; else the worse of an overdue charge and
@@ -428,15 +486,30 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
             : new SubscriptionAccessState(SubscriptionAccess.ReadOnly, reason, since);
     }
 
+    /// <summary>
+    /// The first day after the period that starts on <paramref name="start"/> (DEC-732): a month or a year later, on the
+    /// anchor day, or that month's last day when it is shorter.
+    /// </summary>
+    public static DateOnly NextStart(DateOnly start, BillingPeriod period, int anchorDay)
+    {
+        var next = period == BillingPeriod.Yearly ? start.AddYears(1) : start.AddMonths(1);
+        var day = Math.Min(anchorDay, DateTime.DaysInMonth(next.Year, next.Month));
+        return new DateOnly(next.Year, next.Month, day);
+    }
+
+    private void Touch() => Revision++;
+
     private void OpenPeriod(DateOnly start, Plan plan, int activeStudents)
     {
-        var end = (plan.BillingPeriod == BillingPeriod.Yearly ? start.AddYears(1) : start.AddMonths(1)).AddDays(-1);
+        AnchorDay ??= start.Day;
+        var end = NextStart(start, plan.BillingPeriod, AnchorDay.Value).AddDays(-1);
         var tier = plan.TierFor(activeStudents);
         var amount = CustomPrice is { } custom ? Money.Try(custom) : plan.PriceFor(activeStudents);
         _charges.Add(new SubscriptionCharge(TenantId, Id, start, end, plan, activeStudents, tier.UpToStudents, amount));
         Phase = SubscriptionPhase.Active;
         PeriodStart = start;
         PeriodEnd = end;
+        Touch();
     }
 }
 
@@ -513,7 +586,7 @@ public sealed class SubscriptionCharge : Entity<SubscriptionChargeId>
     public Money Paid => _payments.Where(p => !p.IsVoided).Aggregate(Money.Zero, (sum, p) => sum.Add(p.Amount));
 
     /// <summary>What is still owed; zero for a voided charge.</summary>
-    public Money Balance => IsVoided ? Money.Zero : Amount.Subtract(Paid);
+    public Money Balance => IsVoided || Paid >= Amount ? Money.Zero : Amount.Subtract(Paid);
 
     /// <summary>Not voided and not fully paid.</summary>
     public bool IsOpen => !IsVoided && Balance > Money.Zero;

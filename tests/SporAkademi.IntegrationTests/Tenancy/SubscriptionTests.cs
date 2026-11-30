@@ -128,6 +128,21 @@ public sealed class SubscriptionTests(DatabaseFixture database) : IntegrationTes
     }
 
     [Fact]
+    public async Task Two_concurrent_payments_of_the_whole_balance_cannot_both_pass()
+    {
+        var charge = (await StartAsync(trialDays: 0)).GetProperty("charges")[0].GetProperty("id").GetGuid();
+
+        var responses = await Task.WhenAll(PayAsync(charge, "1500"), PayAsync(charge, "1500"));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.Created).ShouldBe(1);
+        responses.Single(r => r.StatusCode != HttpStatusCode.Created).StatusCode
+            .ShouldBeOneOf(HttpStatusCode.Conflict, HttpStatusCode.UnprocessableEntity);
+        var after = (await GetAsync()).GetProperty("charges")[0];
+        after.GetProperty("paid").GetProperty("amount").GetString().ShouldBe("1500.00");
+        after.GetProperty("payments").GetArrayLength().ShouldBe(1);
+    }
+
+    [Fact]
     public async Task An_unpaid_charge_warns_then_turns_read_only_after_the_grace_days()
     {
         await StartAsync(trialDays: 0);

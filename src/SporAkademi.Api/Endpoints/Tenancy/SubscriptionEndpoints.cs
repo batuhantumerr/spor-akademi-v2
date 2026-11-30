@@ -54,47 +54,47 @@ internal static class SubscriptionEndpoints
         group.MapPut("/plan", (Guid id, ChangeSubscriptionPlanRequest request, ICommandHandler<ChangeSubscriptionPlanCommand, Unit> handler,
                 IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader, CancellationToken ct) =>
                 Then(handler.Handle(new ChangeSubscriptionPlanCommand(id, request.PlanId), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 422);
+            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 409, 422);
         group.MapPut("/settings", (Guid id, UpdateSubscriptionSettingsRequest request, ICommandHandler<UpdateSubscriptionSettingsCommand, Unit> handler,
                 IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader, CancellationToken ct) =>
                 Then(handler.Handle(new UpdateSubscriptionSettingsCommand(id, request.AutoRenew, request.CustomPrice, request.CustomLimits), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(400, 404);
+            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 409);
         group.MapPut("/trial", (Guid id, SetTrialEndRequest request, ICommandHandler<SetTrialEndCommand, Unit> handler,
                 IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader, CancellationToken ct) =>
                 Then(handler.Handle(new SetTrialEndCommand(id, request.EndsOn), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 422);
+            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 409, 422);
         group.MapPost("/renew", (Guid id, ICommandHandler<RenewSubscriptionCommand, Unit> handler,
                 IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader, CancellationToken ct) =>
                 Then(handler.Handle(new RenewSubscriptionCommand(id), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(404, 422);
+            .Produces<SubscriptionDto>().ProducesProblems(404, 409, 422);
         group.MapPost("/cancel", (Guid id, ICommandHandler<CancelSubscriptionCommand, Unit> handler,
                 IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader, CancellationToken ct) =>
                 Then(handler.Handle(new CancelSubscriptionCommand(id), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(404, 422);
+            .Produces<SubscriptionDto>().ProducesProblems(404, 409, 422);
         group.MapPost("/reactivate", (Guid id, ICommandHandler<ReactivateSubscriptionCommand, Unit> handler,
                 IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader, CancellationToken ct) =>
                 Then(handler.Handle(new ReactivateSubscriptionCommand(id), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(404, 422);
+            .Produces<SubscriptionDto>().ProducesProblems(404, 409, 422);
         group.MapPost("/suspend", (Guid id, SuspendSubscriptionRequest request, ICommandHandler<SuspendSubscriptionCommand, Unit> handler,
                 IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader, CancellationToken ct) =>
                 Then(handler.Handle(new SuspendSubscriptionCommand(id, request.Reason), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 422);
+            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 409, 422);
         group.MapPost("/resume", (Guid id, ICommandHandler<ResumeSubscriptionCommand, Unit> handler,
                 IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader, CancellationToken ct) =>
                 Then(handler.Handle(new ResumeSubscriptionCommand(id), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(404, 422);
+            .Produces<SubscriptionDto>().ProducesProblems(404, 409, 422);
         group.MapPost("/charges/{chargeId:guid}/payments", RecordPayment)
-            .Produces<SubscriptionDto>(StatusCodes.Status201Created).ProducesProblems(400, 404, 422);
+            .Produces<SubscriptionDto>(StatusCodes.Status201Created).ProducesProblems(400, 404, 409, 422);
         group.MapPost("/charges/{chargeId:guid}/void", (Guid id, Guid chargeId, VoidRequest request,
                 ICommandHandler<VoidSubscriptionChargeCommand, Unit> handler, IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader,
                 CancellationToken ct) =>
                 Then(handler.Handle(new VoidSubscriptionChargeCommand(id, chargeId, request.Reason), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 422);
+            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 409, 422);
         group.MapPost("/payments/{paymentId:guid}/void", (Guid id, Guid paymentId, VoidRequest request,
                 ICommandHandler<VoidSubscriptionPaymentCommand, Unit> handler, IQueryHandler<GetSchoolSubscriptionQuery, SubscriptionDto> reader,
                 CancellationToken ct) =>
                 Then(handler.Handle(new VoidSubscriptionPaymentCommand(id, paymentId, request.Reason), ct), id, reader, ct))
-            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 422);
+            .Produces<SubscriptionDto>().ProducesProblems(400, 404, 409, 422);
         return app;
     }
 

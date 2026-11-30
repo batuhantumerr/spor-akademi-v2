@@ -35,6 +35,8 @@ namespace SporAkademi.Infrastructure.Migrations
                     suspended_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     suspension_reason = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     custom_price = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: true),
+                    revision = table.Column<int>(type: "integer", nullable: false),
+                    anchor_day = table.Column<int>(type: "integer", nullable: true),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     created_by = table.Column<Guid>(type: "uuid", nullable: true),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),

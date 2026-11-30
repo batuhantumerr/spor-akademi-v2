@@ -9,6 +9,7 @@ using SporAkademi.Infrastructure.Audit;
 using SporAkademi.Infrastructure.Identity;
 using SporAkademi.Infrastructure.Jobs;
 using SporAkademi.Infrastructure.Outbox;
+using SporAkademi.Infrastructure.Tenancy;
 using SporAkademi.IntegrationTests.Infrastructure;
 using SporAkademi.IntegrationTests.Outbox;
 
@@ -60,9 +61,9 @@ public sealed class JobServerTests(DatabaseFixture database) : OutboxTest(databa
         using var client = Host.CreateClient();
         var storage = Host.Services.GetRequiredService<JobStorage>();
 
-        await WaitUntilAsync(() => RecurringJobIds(storage).Count == 9);
+        await WaitUntilAsync(() => RecurringJobIds(storage).Count == 10);
 
-        RecurringJobIds(storage).ShouldBe([OutboxJobs.CleanupJobId, OutboxJobs.ProcessJobId, RefreshTokenCleanupJob.JobId, DuesReminderJob.JobId, StudentAnonymizationJob.JobId, OnlinePaymentReconcileJob.JobId, BillingPeriodCloseJob.JobId, AuditRetentionJob.JobId, MfaSecretRotationJob.JobId], ignoreOrder: true);
+        RecurringJobIds(storage).ShouldBe([OutboxJobs.CleanupJobId, OutboxJobs.ProcessJobId, RefreshTokenCleanupJob.JobId, DuesReminderJob.JobId, StudentAnonymizationJob.JobId, OnlinePaymentReconcileJob.JobId, BillingPeriodCloseJob.JobId, AuditRetentionJob.JobId, MfaSecretRotationJob.JobId, SubscriptionRenewalJob.JobId], ignoreOrder: true);
         var health = Host.Services.GetRequiredService<HealthCheckService>();
         await WaitUntilAsync(async () => (await health.CheckHealthAsync(c => c.Name == "jobs", Ct)).Status == HealthStatus.Healthy);
     }
@@ -114,7 +115,7 @@ public sealed class JobServerTests(DatabaseFixture database) : OutboxTest(databa
         var storage = other.Services.GetRequiredService<JobStorage>();
         using var client = other.CreateClient();
 
-        await WaitUntilAsync(() => RecurringJobIds(storage).SetEquals([RefreshTokenCleanupJob.JobId, DuesReminderJob.JobId, StudentAnonymizationJob.JobId, OnlinePaymentReconcileJob.JobId, BillingPeriodCloseJob.JobId, AuditRetentionJob.JobId, MfaSecretRotationJob.JobId]));
+        await WaitUntilAsync(() => RecurringJobIds(storage).SetEquals([RefreshTokenCleanupJob.JobId, DuesReminderJob.JobId, StudentAnonymizationJob.JobId, OnlinePaymentReconcileJob.JobId, BillingPeriodCloseJob.JobId, AuditRetentionJob.JobId, MfaSecretRotationJob.JobId, SubscriptionRenewalJob.JobId]));
     }
 
     [Fact]
