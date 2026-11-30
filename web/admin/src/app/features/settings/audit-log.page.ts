@@ -14,7 +14,15 @@ import { PaginationComponent } from '../../shared/ui/pagination.component';
 
 export const AUDIT_PAGE_SIZE = 25;
 
-const ENTITY_TYPES: AuditEntityType[] = ['Student', 'Guardian', 'StudentDocument', 'User'];
+const ENTITY_TYPES: AuditEntityType[] = [
+  'Student',
+  'Guardian',
+  'StudentDocument',
+  'User',
+  'Subscription',
+  'SubscriptionCharge',
+  'SubscriptionPayment',
+];
 
 /**
  * P4-05: the school's personal data audit log (DEC-530 – DEC-537): who read or changed which record, when, and which

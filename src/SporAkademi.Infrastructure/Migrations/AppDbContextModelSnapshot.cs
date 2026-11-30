@@ -2808,6 +2808,308 @@ namespace SporAkademi.Infrastructure.Migrations
                     b.ToTable("school_features", "tenancy");
                 });
 
+            modelBuilder.Entity("SporAkademi.Domain.Tenancy.Subscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AutoRenew")
+                        .HasColumnType("boolean")
+                        .HasColumnName("auto_renew");
+
+                    b.Property<DateOnly?>("CancelledOn")
+                        .HasColumnType("date")
+                        .HasColumnName("cancelled_on");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal?>("CustomPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("custom_price");
+
+                    b.Property<DateOnly?>("PeriodEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("period_end");
+
+                    b.Property<DateOnly?>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<string>("Phase")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("phase");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<DateTimeOffset?>("SuspendedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("suspended_at");
+
+                    b.Property<string>("SuspensionReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("suspension_reason");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateOnly?>("TrialEndsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("trial_ends_on");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "CustomLimits", "SporAkademi.Domain.Tenancy.Subscription.CustomLimits#PlanLimits", b1 =>
+                        {
+                            b1.Property<int?>("Coaches");
+
+                            b1.Property<int?>("Groups");
+
+                            b1.Property<int?>("StorageMb");
+
+                            b1.Property<int?>("Students");
+
+                            b1
+                                .ToJson("custom_limits")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_subscriptions");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_subscriptions_tenant_id_id");
+
+                    b.HasIndex("PlanId")
+                        .HasDatabaseName("ix_subscriptions_plan_id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_subscriptions_tenant_id");
+
+                    b.ToTable("subscriptions", "tenancy", t =>
+                        {
+                            t.HasCheckConstraint("ck_subscriptions_period", "period_start IS NULL OR period_end >= period_start");
+                        });
+                });
+
+            modelBuilder.Entity("SporAkademi.Domain.Tenancy.SubscriptionCharge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("ActiveStudents")
+                        .HasColumnType("integer")
+                        .HasColumnName("active_students");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("DueOn")
+                        .HasColumnType("date")
+                        .HasColumnName("due_on");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("period_end");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("plan_name");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subscription_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int?>("TierUpToStudents")
+                        .HasColumnType("integer")
+                        .HasColumnName("tier_up_to_students");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "SporAkademi.Domain.Tenancy.SubscriptionCharge.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("numeric(12,2)")
+                                .HasColumnName("amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_subscription_charges");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_subscription_charges_tenant_id_id");
+
+                    b.HasIndex("PlanId")
+                        .HasDatabaseName("ix_subscription_charges_plan_id");
+
+                    b.HasIndex("TenantId", "SubscriptionId", "PeriodStart")
+                        .HasDatabaseName("ix_subscription_charges_tenant_id_subscription_id_period_start");
+
+                    b.ToTable("subscription_charges", "tenancy", t =>
+                        {
+                            t.HasCheckConstraint("ck_subscription_charges_amount", "amount >= 0");
+
+                            t.HasCheckConstraint("ck_subscription_charges_period", "period_end >= period_start");
+                        });
+                });
+
+            modelBuilder.Entity("SporAkademi.Domain.Tenancy.SubscriptionPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ChargeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("charge_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateOnly>("PaidOn")
+                        .HasColumnType("date")
+                        .HasColumnName("paid_on");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "SporAkademi.Domain.Tenancy.SubscriptionPayment.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("numeric(12,2)")
+                                .HasColumnName("amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_subscription_payments");
+
+                    b.HasIndex("TenantId", "ChargeId")
+                        .HasDatabaseName("ix_subscription_payments_tenant_id_charge_id");
+
+                    b.ToTable("subscription_payments", "tenancy", t =>
+                        {
+                            t.HasCheckConstraint("ck_subscription_payments_amount", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("SporAkademi.Infrastructure.Audit.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3433,6 +3735,52 @@ namespace SporAkademi.Infrastructure.Migrations
                         .HasConstraintName("fk_school_features_schools_tenant_id");
                 });
 
+            modelBuilder.Entity("SporAkademi.Domain.Tenancy.Subscription", b =>
+                {
+                    b.HasOne("SporAkademi.Domain.Tenancy.Plan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_subscriptions_plans_plan_id");
+
+                    b.HasOne("SporAkademi.Domain.Tenancy.School", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_subscriptions_schools_tenant_id");
+                });
+
+            modelBuilder.Entity("SporAkademi.Domain.Tenancy.SubscriptionCharge", b =>
+                {
+                    b.HasOne("SporAkademi.Domain.Tenancy.Plan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_subscription_charges_plans_plan_id");
+
+                    b.HasOne("SporAkademi.Domain.Tenancy.Subscription", null)
+                        .WithMany("_charges")
+                        .HasForeignKey("TenantId", "SubscriptionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_subscription_charges_subscriptions_tenant_id_subscription_id");
+                });
+
+            modelBuilder.Entity("SporAkademi.Domain.Tenancy.SubscriptionPayment", b =>
+                {
+                    b.HasOne("SporAkademi.Domain.Tenancy.SubscriptionCharge", null)
+                        .WithMany("_payments")
+                        .HasForeignKey("TenantId", "ChargeId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_subscription_payments_subscription_charges_tenant_id_charge");
+                });
+
             modelBuilder.Entity("SporAkademi.Infrastructure.Audit.AuditEntry", b =>
                 {
                     b.HasOne("SporAkademi.Domain.Tenancy.School", null)
@@ -3470,6 +3818,16 @@ namespace SporAkademi.Infrastructure.Migrations
             modelBuilder.Entity("SporAkademi.Domain.Students.Student", b =>
                 {
                     b.Navigation("Guardians");
+                });
+
+            modelBuilder.Entity("SporAkademi.Domain.Tenancy.Subscription", b =>
+                {
+                    b.Navigation("_charges");
+                });
+
+            modelBuilder.Entity("SporAkademi.Domain.Tenancy.SubscriptionCharge", b =>
+                {
+                    b.Navigation("_payments");
                 });
 #pragma warning restore 612, 618
         }

@@ -274,7 +274,7 @@ Sahibin 2026-11-30 isteği: Platform Admin okulların yazılım ücretini, paket
 - [x] S-02 **Paket kataloğu** (#240). (DEC-712, DEC-713, DEC-721, DEC-727, DEC-730)
   - Paket: kod, ad, dönem, taban ücret, öğrenci kademeleri, limitler, dahil özellikler, deneme süresi, varsayılan paket; arşivleme.
   - Platform Admin API'si (`/api/v1/platform/plans`), audit kaydı.
-- [ ] S-03 **Okul aboneliği, tahakkuk ve manuel tahsilat** (#241). (DEC-714, DEC-715, DEC-720, DEC-721, DEC-724, DEC-728, DEC-731)
+- [x] S-03 **Okul aboneliği, tahakkuk ve manuel tahsilat** (#241). (DEC-714, DEC-715, DEC-720, DEC-721, DEC-724, DEC-728, DEC-731)
   - Abonelik atama ve paket değiştirme, deneme, dönem yenileme (gece işi ve elle), iptal, askı.
   - Dönem tahakkukları, ödeme kaydı ve iptali, ödendi/ödenmedi ve gecikme; okul oluştururken varsayılan paket.
 - [ ] S-04 **Kullanım ve platform özeti** (#242). (sayım: DEC-718, DEC-722, DEC-729, DEC-730)

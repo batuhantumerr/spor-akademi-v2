@@ -1724,6 +1724,20 @@ API'nin döndüğü tüm hata ve uyarı kodlarının kataloğu. Kurallar:
 | `School.InvalidTimeZone` | Validation | Geçerli bir saat dilimi seçin. | US-01 |
 | `School.NotFound` | NotFound | Okul bulunamadı. | US-01 |
 | `Feature.NotFound` | NotFound | Özellik bulunamadı. (Katalogda olmayan bayrak anahtarı.) | P4-10 |
+| `Subscription.NotFound` | NotFound | Okulun aboneliği yok. | S-03 |
+| `Subscription.AlreadyExists` | Conflict | Okulun zaten bir aboneliği var. | S-03 |
+| `Subscription.NotTrialing` | BusinessRule | Abonelik deneme süresinde değil. | S-03 |
+| `Subscription.DateInPast` | Validation | Tarih bugünden önce olamaz. | S-03 |
+| `Subscription.AlreadyCancelled` | BusinessRule | Abonelik zaten iptal edilmiş. | S-03 |
+| `Subscription.NotCancelled` | BusinessRule | Abonelik iptal edilmemiş. | S-03 |
+| `Subscription.Suspended` | BusinessRule | Abonelik askıya alınmış. | S-03 |
+| `Subscription.NotSuspended` | BusinessRule | Abonelik askıda değil. | S-03 |
+| `Subscription.ChargeNotFound` | NotFound | Tahakkuk bulunamadı. | S-03 |
+| `Subscription.ChargeVoided` | BusinessRule | Tahakkuk iptal edilmiş. | S-03 |
+| `Subscription.ChargeHasPayments` | BusinessRule | Tahakkukun ödemeleri var; önce ödemeleri iptal edin. | S-03 |
+| `Subscription.PaymentNotFound` | NotFound | Ödeme bulunamadı. | S-03 |
+| `Subscription.PaymentVoided` | BusinessRule | Ödeme zaten iptal edilmiş. | S-03 |
+| `Subscription.PaymentExceedsBalance` | BusinessRule | Tutar sıfırdan büyük ve kalan borçtan az ya da eşit olmalı. | S-03 |
 | `Plan.NotFound` | NotFound | Paket bulunamadı. | S-02 |
 | `Plan.CodeTaken` | Conflict | Bu kod başka bir pakette kullanılıyor. | S-02 |
 | `Plan.InvalidTiers` | Validation | Kademelerin öğrenci sınırları artan sırada olmalı; yalnız son kademe sınırsız olabilir. | S-02 |

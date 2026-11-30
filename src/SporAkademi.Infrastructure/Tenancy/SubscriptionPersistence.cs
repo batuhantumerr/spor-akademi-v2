@@ -28,13 +28,9 @@ internal sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subsc
         builder.Property(s => s.Phase).HasConversion<string>().HasMaxLength(16);
         builder.Property(s => s.SuspensionReason).HasMaxLength(Subscription.ReasonMaxLength);
         builder.Property(s => s.CustomPrice).HasPrecision(12, 2);
-        builder.ComplexProperty(s => s.CustomLimits, limits =>
-        {
-            limits.Property(l => l.Students).HasColumnName("custom_limit_students");
-            limits.Property(l => l.Coaches).HasColumnName("custom_limit_coaches");
-            limits.Property(l => l.Groups).HasColumnName("custom_limit_groups");
-            limits.Property(l => l.StorageMb).HasColumnName("custom_limit_storage_mb");
-        });
+        // Null keeps the plan's limits; a value (whose own empty fields are unlimited) replaces them (DEC-729). Columns
+        // could not tell "no own limits" from "own limits, all unlimited", so the value is one jsonb column.
+        builder.ComplexProperty(s => s.CustomLimits, limits => limits.ToJson("custom_limits"));
 
         builder.Ignore(s => s.Charges);
         builder.HasMany<SubscriptionCharge>(Subscription.ChargesField).WithOne()
