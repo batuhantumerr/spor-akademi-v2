@@ -280,7 +280,7 @@ Sahibin 2026-11-30 isteği: Platform Admin okulların yazılım ücretini, paket
 - [x] S-04 **Kullanım ve platform özeti** (#242). (sayım: DEC-718, DEC-722, DEC-729, DEC-730)
   - Okul başına aktif öğrenci, antrenör, grup ve depolama; limite yakınlık; okula özel limitler.
   - MRR, vadesi geçenler, yaklaşan bitişler; okul listesinde paket ve durum sütunları.
-- [ ] S-05 **Limit ve durum uygulaması** (#243). (engel: DEC-716 – DEC-719, DEC-723, DEC-725 – DEC-727)
+- [x] S-05 **Limit ve durum uygulaması** (#243). (engel: DEC-716 – DEC-719, DEC-723, DEC-725 – DEC-727)
   - Limit dolunca yeni kayıt engeli; tolerans sonrası salt okunur mod; askıda giriş kapalı.
   - Paket özellikleri feature flag'lere bağlanır; Okul Admini abonelik API'si.
 - [ ] S-06 **Admin paneli ekranları ve e2e** (#244).

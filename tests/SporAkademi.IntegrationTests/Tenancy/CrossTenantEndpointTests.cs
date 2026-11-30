@@ -116,7 +116,35 @@ public sealed partial class CrossTenantEndpointTests(DatabaseFixture database) :
         await base.InitializeAsync();
         _a = await SeedSchoolAAsync();
         _b = await SeedSchoolBAsync();
+        await SubscribeEverySchoolAsync();
     }
+
+    /// <summary>S-05: both schools hold a subscription in its trial, so the school's own subscription views are probed too.</summary>
+    private Task SubscribeEverySchoolAsync() =>
+        InScopeAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<SporAkademi.Infrastructure.Persistence.AppDbContext>();
+            var plan = Domain.Tenancy.Plan.Create(
+                Domain.SharedKernel.Slug.Create("deneme-paketi").Value,
+                new Domain.Tenancy.PlanDefinition(
+                    "Deneme",
+                    null,
+                    Domain.Tenancy.BillingPeriod.Monthly,
+                    Domain.SharedKernel.Money.Try(100m),
+                    [Domain.Tenancy.PlanTier.Create(null, Domain.SharedKernel.Money.Try(0m)).Value],
+                    Domain.Tenancy.PlanLimits.Unlimited,
+                    [.. Domain.Tenancy.FeatureCatalog.All.Select(f => f.Key)],
+                    14)).Value;
+            db.Add(plan);
+            var today = DateOnly.FromDateTime(Api.Clock.GetUtcNow().UtcDateTime);
+            foreach (var school in await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                db.Set<Domain.Tenancy.School>().Select(x => x.Id), Ct))
+            {
+                db.Add(Domain.Tenancy.Subscription.Start(school, plan, today, 14, 0).Value);
+            }
+
+            await db.SaveChangesAsync(Ct);
+        });
 
     public override async ValueTask DisposeAsync()
     {
@@ -316,6 +344,8 @@ public sealed partial class CrossTenantEndpointTests(DatabaseFixture database) :
             "GET /api/v1/me/announcements",
             // P4-10: the caller's own school's enabled feature flags.
             "GET /api/v1/features",
+            // S-05: the caller's own school's subscription state for the banner (DEC-731).
+            "GET /api/v1/subscription/status",
         ], ignoreOrder: true);
     }
 
@@ -353,6 +383,8 @@ public sealed partial class CrossTenantEndpointTests(DatabaseFixture database) :
             "/api/v1/settings/billing-rules",
             "/api/v1/students",
             "/api/v1/features",
+            "/api/v1/subscription",
+            "/api/v1/subscription/status",
         ], ignoreOrder: true);
     }
 
