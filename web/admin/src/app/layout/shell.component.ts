@@ -33,6 +33,7 @@ import { MENU_NAVIGATION_STATE } from '../core/routing/menu-navigation';
 import { navigationFor } from './navigation';
 import { LanguageSwitcherComponent } from '../shared/ui/language-switcher.component';
 import { locale } from '../core/i18n/locale';
+import { SubscriptionBannerComponent } from './subscription-banner.component';
 
 /** Tailwind's `lg` breakpoint: the sidebar is a fixed rail above it and a drawer below. */
 const DESKTOP_QUERY = '(min-width: 64rem)';
@@ -56,6 +57,7 @@ const DESKTOP_QUERY = '(min-width: 64rem)';
     LucideTrophy,
     LucideX,
     LanguageSwitcherComponent,
+    SubscriptionBannerComponent,
   ],
   host: { '(document:keydown.escape)': 'closeMenu()' },
   template: `
@@ -242,6 +244,7 @@ const DESKTOP_QUERY = '(min-width: 64rem)';
           class="relative flex-1 overflow-y-auto p-4 focus:outline-none md:p-6"
         >
           <div class="mx-auto w-full max-w-7xl">
+            <app-subscription-banner />
             <router-outlet />
           </div>
         </main>

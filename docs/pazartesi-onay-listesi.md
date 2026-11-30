@@ -701,4 +701,9 @@ Yeni paket yok.
 9. **Salt okunur modda Okul Admini'nin elden aidat kaydı ve iade sorgusu kapalı (DEC-726).** `POST /api/v1/payments`, `POST /api/v1/payments/{id}/refund/check` ve Okul Admini'nin başlattığı online ödeme salt okunur modda `403`. *Yönetici:* okul ödemesini yapmayana kadar elden tahsilatı sisteme giremez. İstisna yapılsın mı? Öneri: elden aidat kaydı ve iade sorgusu da açılsın (okulun gelir kaydı).
 10. **iyzico ile otomatik abonelik tahsilatı** (kart saklama, dönem başında çekim) ayrı iş; gerçek iyzico hesabı açılınca planlanır.
 
+### S-06 Ekranlar (DEC-733)
+
+1. **Platform Admin girişte Özet sayfasına düşer (DEC-733).** Önceden okul listesiydi; menüde Özet ilk sırada. Öneri: kabul.
+2. **Varsayılan paket varken aboneliksiz okul açılamaz (DEC-724, DEC-733).** Okul oluşturma ekranı varsayılan paketi seçili getirir; aboneliksiz okul için önce varsayılan işaret kaldırılmalı. Öneri: kabul.
+
 Yeni paket yok.

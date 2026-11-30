@@ -23,6 +23,7 @@ import { RealtimeService } from './core/realtime/realtime.service';
 import { DialogFocusRestorer } from './core/routing/dialog-focus';
 import { ScrollRegions } from './core/routing/scroll-regions';
 import { MenuNavigationReuseStrategy } from './core/routing/menu-navigation';
+import { subscriptionInterceptor } from './core/subscription/subscription-status.service';
 import { ThemeService } from './core/theme/theme.service';
 
 /**
@@ -43,7 +44,7 @@ export const appConfig: ApplicationConfig = {
     ),
     { provide: RouteReuseStrategy, useExisting: MenuNavigationReuseStrategy },
     { provide: TitleStrategy, useClass: AppTitleStrategy },
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, subscriptionInterceptor])),
     // Apply the theme and the language (<html lang>, P3-10) and restore the session (refresh cookie) before the first route resolves.
     // Real-time notifications follow the session from here on (P3-08).
     provideAppInitializer(() => {

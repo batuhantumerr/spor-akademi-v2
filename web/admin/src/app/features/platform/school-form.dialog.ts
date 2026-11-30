@@ -4,15 +4,17 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { Api } from '../../api/api';
-import { apiV1PlatformSchoolsPost } from '../../api/functions';
+import { apiV1PlatformPlansGet, apiV1PlatformSchoolsPost } from '../../api/functions';
+import { PlanDto } from '../../api/models';
 import { problemMessage, toProblem } from '../../core/api/problem';
-import { errorMessages, ui } from '../../core/i18n/tr';
+import { errorMessages, interpolate, ui } from '../../core/i18n/tr';
 import { focusFirstInvalid } from '../../shared/forms/focus-first-invalid';
 import { ServerFieldErrors } from '../../shared/forms/server-field-errors';
 
@@ -50,12 +52,13 @@ function timeZones(): string[] {
   return zones.includes(DEFAULT_TIME_ZONE) ? zones : [DEFAULT_TIME_ZONE, ...zones];
 }
 
-type Field = 'name' | 'slug' | 'timeZone' | 'firstName' | 'lastName' | 'email';
+type Field = 'name' | 'slug' | 'timeZone' | 'planId' | 'firstName' | 'lastName' | 'email';
 
 const ids: Record<Field, string> = {
   name: 's-name',
   slug: 's-slug',
   timeZone: 's-timezone',
+  planId: 's-plan',
   firstName: 's-admin-first',
   lastName: 's-admin-last',
   email: 's-admin-email',
@@ -141,6 +144,54 @@ const ids: Record<Field, string> = {
         </div>
       </div>
 
+      <!-- S-06 (DEC-724, DEC-731): the plan the school starts its trial on; the default plan is preselected. -->
+      <div class="mt-4">
+        @if (plansFailed()) {
+          <!-- The API still applies the default plan, if there is one. -->
+        } @else if (plans() === null) {
+          <p class="text-xs text-muted-foreground">{{ common.loading }}</p>
+        } @else if (plans()!.length === 0) {
+          <p
+            class="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning"
+            data-testid="no-plans"
+          >
+            {{ text.noPlans }}
+          </p>
+        } @else {
+          <label class="field-label" [for]="ids.planId">{{ text.planSection }}</label>
+          <select
+            [id]="ids.planId"
+            class="input"
+            formControlName="planId"
+            [attr.aria-invalid]="!!message('planId')"
+            [attr.aria-describedby]="
+              ids.planId + '-hint' + (message('planId') ? ' ' + ids.planId + '-error' : '')
+            "
+          >
+            @if (!hasDefault()) {
+              <option value="">{{ text.noPlan }}</option>
+            }
+            @for (plan of plans(); track plan.id) {
+              <option [value]="plan.id">{{ planLabel(plan) }}</option>
+            }
+          </select>
+          <p [id]="ids.planId + '-hint'" class="mt-1.5 text-xs text-muted-foreground">
+            {{ text.planHint }}
+          </p>
+          @if (!hasDefault()) {
+            <p
+              class="mt-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning"
+              data-testid="no-default-plan"
+            >
+              {{ text.noDefaultPlan }}
+            </p>
+          }
+          @if (message('planId'); as m) {
+            <p [id]="ids.planId + '-error'" class="field-error">{{ m }}</p>
+          }
+        }
+      </div>
+
       <fieldset class="mt-6 border-t border-border pt-4">
         <legend class="pr-2 text-sm font-semibold">{{ text.adminSection }}</legend>
         <p id="s-admin-hint" class="text-xs text-muted-foreground">{{ text.adminHint }}</p>
@@ -215,6 +266,11 @@ export class SchoolFormDialog {
 
   protected readonly text = ui.schools;
   protected readonly actions = ui.actions;
+  protected readonly common = ui.common;
+  /** Active plans, or null while loading; a failed load leaves the plan to the API (default plan). */
+  protected readonly plans = signal<PlanDto[] | null>(null);
+  protected readonly plansFailed = signal(false);
+  protected readonly hasDefault = computed(() => !!this.plans()?.some((p) => p.isDefault));
   protected readonly ids = ids;
   protected readonly titleId = SCHOOL_FORM_TITLE_ID;
   protected readonly zones = timeZones();
@@ -226,6 +282,7 @@ export class SchoolFormDialog {
       name: 'name',
       slug: 'slug',
       timeZone: 'timeZone',
+      planId: 'planId',
       firstName: 'admin.firstName',
       lastName: 'admin.lastName',
       email: 'admin.email',
@@ -234,6 +291,8 @@ export class SchoolFormDialog {
       'School.SlugTaken': 'slug',
       'User.EmailTaken': 'email',
       'School.InvalidTimeZone': 'timeZone',
+      'Plan.NotFound': 'planId',
+      'Plan.Archived': 'planId',
     },
   );
 
@@ -241,6 +300,7 @@ export class SchoolFormDialog {
     name: ['', [Validators.required, Validators.maxLength(150)]],
     slug: ['', [Validators.required, Validators.pattern(SLUG_PATTERN), Validators.minLength(3)]],
     timeZone: [DEFAULT_TIME_ZONE, Validators.required],
+    planId: [''],
     firstName: ['', [Validators.required, Validators.maxLength(100)]],
     lastName: ['', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email]],
@@ -257,6 +317,26 @@ export class SchoolFormDialog {
       }
     });
     destroyRef.onDestroy(() => subscription.unsubscribe());
+    void this.loadPlans();
+  }
+
+  private async loadPlans(): Promise<void> {
+    try {
+      const plans = (await this.api.invoke(apiV1PlatformPlansGet)).filter(
+        (plan) => plan.status === 'Active',
+      );
+      this.plans.set(plans);
+      const preferred = plans.find((plan) => plan.isDefault);
+      if (preferred && !this.form.controls.planId.dirty) {
+        this.form.controls.planId.setValue(preferred.id);
+      }
+    } catch {
+      this.plansFailed.set(true);
+    }
+  }
+
+  protected planLabel(plan: PlanDto): string {
+    return plan.isDefault ? interpolate(this.text.planDefault, { name: plan.name }) : plan.name;
   }
 
   protected slugChecked(): boolean {
@@ -319,6 +399,7 @@ export class SchoolFormDialog {
           name: v.name.trim(),
           slug: v.slug,
           timeZone: v.timeZone,
+          planId: v.planId === '' ? null : v.planId,
           admin: {
             firstName: v.firstName.trim(),
             lastName: v.lastName.trim(),

@@ -283,6 +283,6 @@ Sahibin 2026-11-30 isteği: Platform Admin okulların yazılım ücretini, paket
 - [x] S-05 **Limit ve durum uygulaması** (#243). (engel: DEC-716 – DEC-719, DEC-723, DEC-725 – DEC-727)
   - Limit dolunca yeni kayıt engeli; tolerans sonrası salt okunur mod; askıda giriş kapalı.
   - Paket özellikleri feature flag'lere bağlanır; Okul Admini abonelik API'si.
-- [ ] S-06 **Admin paneli ekranları ve e2e** (#244).
+- [x] S-06 **Admin paneli ekranları ve e2e** (#244). (DEC-733)
   - Platform: paketler, okul abonelik sekmesi (tahakkuk, ödeme, limit), platform özeti.
   - Okul Admini: Abonelik ekranı ve kabuktaki durum bandı; uçtan uca senaryo.

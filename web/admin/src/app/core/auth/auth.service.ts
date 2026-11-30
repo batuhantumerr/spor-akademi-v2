@@ -448,7 +448,7 @@ export class AuthService {
   homeFor(role: Role | null): string {
     switch (role) {
       case 'PlatformAdmin':
-        return '/platform/schools';
+        return '/platform/summary';
       case 'Coach':
         return '/coach/today';
       case 'SchoolAdmin':

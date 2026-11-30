@@ -3,7 +3,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { errorMessages, ui } from '../../core/i18n/tr';
+import { PlanDto } from '../../api/models';
+import { errorMessages, interpolate, ui } from '../../core/i18n/tr';
+import { planOf } from '../subscription/subscription-fixtures';
 import { SchoolFormDialog, slugify } from './school-form.dialog';
 
 async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
@@ -38,6 +40,9 @@ describe('SchoolFormDialog', () => {
     backend = TestBed.inject(HttpTestingController);
     root = fixture.nativeElement as HTMLElement;
     document.body.appendChild(root);
+    await settle(fixture);
+    // S-06: no plans yet, so the school opens without a subscription.
+    backend.expectOne('/api/v1/platform/plans').flush([]);
     await settle(fixture);
   });
 
@@ -96,6 +101,7 @@ describe('SchoolFormDialog', () => {
       name: 'Kartal Spor',
       slug: 'kartal-spor',
       timeZone: 'Europe/Istanbul',
+      planId: null,
       admin: { firstName: 'Ayşe', lastName: 'Yılmaz', email: 'ayse@example.test' },
     });
     post.flush({
@@ -182,5 +188,91 @@ describe('SchoolFormDialog', () => {
     await submit();
     backend.expectNone('/api/v1/platform/schools');
     expect(document.activeElement).toBe(input('s-name'));
+  });
+});
+
+describe('SchoolFormDialog plan (S-06)', () => {
+  let fixture: ComponentFixture<SchoolFormDialog>;
+  let backend: HttpTestingController;
+  let root: HTMLElement;
+  const close = vi.fn();
+
+  async function open(plans: PlanDto[]): Promise<void> {
+    close.mockReset();
+    TestBed.configureTestingModule({
+      imports: [SchoolFormDialog],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: DialogRef, useValue: { close } },
+      ],
+    });
+    fixture = TestBed.createComponent(SchoolFormDialog);
+    backend = TestBed.inject(HttpTestingController);
+    root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    await settle(fixture);
+    backend.expectOne('/api/v1/platform/plans').flush(plans);
+    await settle(fixture);
+  }
+
+  afterEach(() => {
+    root.remove();
+    backend.verify();
+  });
+
+  const select = () => root.querySelector('#s-plan') as HTMLSelectElement;
+
+  async function fillAndSubmit(): Promise<void> {
+    for (const [id, value] of [
+      ['s-name', 'Kartal Spor'],
+      ['s-admin-first', 'Ayşe'],
+      ['s-admin-last', 'Yılmaz'],
+      ['s-admin-email', 'ayse@example.test'],
+    ]) {
+      const input = root.querySelector(`#${id}`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    await settle(fixture);
+    (root.querySelector('form') as HTMLFormElement).requestSubmit();
+    await settle(fixture);
+  }
+
+  it('preselects the default plan, leaves out archived plans and sends the choice', async () => {
+    await open([
+      planOf({ id: 'p1', name: 'Temel' }),
+      planOf({ id: 'p2', name: 'Pro', isDefault: true }),
+      planOf({ id: 'p3', name: 'Eski', status: 'Archived' }),
+    ]);
+
+    expect(select().value).toBe('p2');
+    const options = [...select().options].map((o) => o.textContent?.trim());
+    expect(options).toEqual(['Temel', interpolate(ui.schools.planDefault, { name: 'Pro' })]);
+    expect(root.querySelector('[data-testid="no-default-plan"]')).toBeNull();
+
+    await fillAndSubmit();
+    const post = backend.expectOne('/api/v1/platform/schools');
+    expect((post.request.body as { planId: string }).planId).toBe('p2');
+  });
+
+  it('warns that the school opens without a subscription when no plan is the default', async () => {
+    await open([planOf({ id: 'p1', name: 'Temel' })]);
+
+    expect(select().value).toBe('');
+    expect(root.querySelector('[data-testid="no-default-plan"]')?.textContent).toContain(
+      ui.schools.noDefaultPlan,
+    );
+    await fillAndSubmit();
+    const post = backend.expectOne('/api/v1/platform/schools');
+    expect((post.request.body as { planId: string | null }).planId).toBeNull();
+  });
+
+  it('says so when there is no plan at all', async () => {
+    await open([]);
+    expect(select()).toBeNull();
+    expect(root.querySelector('[data-testid="no-plans"]')?.textContent).toContain(
+      ui.schools.noPlans,
+    );
   });
 });
