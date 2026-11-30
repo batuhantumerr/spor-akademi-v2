@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using SporAkademi.Api.Security;
 using SporAkademi.Application.Abstractions.Realtime;
 using StackExchange.Redis;
+using SporAkademi.Api.Authentication;
 
 namespace SporAkademi.Api.Realtime;
 
@@ -72,7 +73,8 @@ internal static class RealtimeSetup
                 options.CloseOnAuthenticationExpiration = true;
                 options.ApplicationMaxBufferSize = 4 * 1024;
             })
-            .RequireRateLimiting(RateLimitPolicy);
+            .RequireRateLimiting(RateLimitPolicy)
+            .AllowWhenReadOnly(); // DEC-726: a read-only school still receives its notifications
         return app;
     }
 

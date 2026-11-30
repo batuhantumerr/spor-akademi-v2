@@ -16,6 +16,7 @@ using SporAkademi.Application.Students;
 using SporAkademi.Domain.Billing;
 using SporAkademi.Domain.Students;
 using SporAkademi.Domain.Tenancy;
+using SporAkademi.Api.Authentication;
 
 namespace SporAkademi.Api.Endpoints.Parents;
 
@@ -55,6 +56,7 @@ internal static class ParentEndpoints
         parent.MapGet("/children/{id:guid}/payments", ListPayments).Produces<PageResponse<ParentPaymentDto>>().ProducesProblems(400, 404);
         parent.MapGet("/children/{id:guid}/announcements", ListAnnouncements).Produces<PageResponse<ParentAnnouncementDto>>().ProducesProblems(400, 404);
         parent.MapPost("/online-payments", StartOnlinePayment)
+            .AllowWhenReadOnly() // DEC-726: the school's dues income goes on
             .Produces<ParentOnlinePaymentDto>(StatusCodes.Status201Created)
             .Produces<ParentOnlinePaymentDto>()
             .ProducesProblems(400, 404, 409, 422)

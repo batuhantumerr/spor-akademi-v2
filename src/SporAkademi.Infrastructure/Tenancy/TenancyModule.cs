@@ -8,9 +8,16 @@ namespace SporAkademi.Infrastructure.Tenancy;
 
 internal sealed class TenancyModule(AppDbContext dbContext, TimeProvider timeProvider, ITenantCache cache) : ITenancyModule
 {
-    /// <summary>Not cached (DEC-311): deactivating a school must take effect on the next request.</summary>
+    /// <summary>
+    /// Not cached (DEC-311): deactivating a school must take effect on the next request. A suspended subscription closes
+    /// sign-in too (S-05, DEC-717, DEC-725).
+    /// </summary>
     public Task<bool> IsSchoolActiveAsync(SchoolId schoolId, CancellationToken cancellationToken) =>
-        dbContext.Set<School>().AnyAsync(s => s.Id == schoolId && s.Status == SchoolStatus.Active, cancellationToken);
+        dbContext.Set<School>().AnyAsync(
+            s => s.Id == schoolId
+                && s.Status == SchoolStatus.Active
+                && !dbContext.Set<Subscription>().Any(x => x.TenantId == schoolId && x.SuspendedAt != null),
+            cancellationToken);
 
     public async Task<DateOnly> TodayAsync(SchoolId schoolId, CancellationToken cancellationToken) =>
         DateOnly.FromDateTime(await LocalNowAsync(schoolId, cancellationToken));

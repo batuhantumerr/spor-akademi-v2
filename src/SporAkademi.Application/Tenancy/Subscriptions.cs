@@ -684,3 +684,41 @@ internal sealed class RenewDueSubscriptionHandler(SubscriptionCommandContext con
         return Result.Success(opened);
     }
 }
+
+/// <summary>S-05 (DEC-723): the School Admin reads the own school's subscription; it cannot change it.</summary>
+public sealed record GetMySubscriptionQuery : IQuery<SubscriptionDto>;
+
+/// <summary>The shell's banner (DEC-723, DEC-731): the access today and the limits near or reached; for the School Admin and coaches.</summary>
+public sealed record SubscriptionStatusDto(bool HasSubscription, string? PlanName, SubscriptionAccessDto Access, IReadOnlyList<LimitUsageDto> LimitAlerts);
+
+public sealed record GetSubscriptionStatusQuery : IQuery<SubscriptionStatusDto>;
+
+internal sealed class GetMySubscriptionHandler(SubscriptionReader reader, Abstractions.Authentication.ICurrentUser currentUser)
+    : IQueryHandler<GetMySubscriptionQuery, SubscriptionDto>
+{
+    public async Task<Result<SubscriptionDto>> Handle(GetMySubscriptionQuery query, CancellationToken cancellationToken) =>
+        await reader.ReadAsync(currentUser.RequireTenant(), cancellationToken) is { } dto
+            ? Result.Success(dto)
+            : Result.Failure<SubscriptionDto>(SubscriptionErrors.NotFound);
+}
+
+internal sealed class GetSubscriptionStatusHandler(
+    Contracts.ISubscriptionGate gate,
+    ISubscriptionRepository subscriptions,
+    ISchoolUsageReader usage,
+    Abstractions.Authentication.ICurrentUser currentUser) : IQueryHandler<GetSubscriptionStatusQuery, SubscriptionStatusDto>
+{
+    public async Task<Result<SubscriptionStatusDto>> Handle(GetSubscriptionStatusQuery query, CancellationToken cancellationToken)
+    {
+        var school = currentUser.RequireTenant();
+        var access = SubscriptionAccessDto.From(await gate.AccessAsync(school, cancellationToken));
+        if (await gate.PlanAsync(school, cancellationToken) is not { } plan)
+        {
+            return Result.Success(new SubscriptionStatusDto(false, null, access, []));
+        }
+
+        var own = (await subscriptions.ListAsync([school], cancellationToken)) is [var subscription, ..] ? subscription.EffectiveLimits(plan) : plan.Limits;
+        var alerts = LimitUsageDto.For(await usage.ForSchoolAsync(school, cancellationToken), own).Where(u => u.Level != UsageLevel.Ok).ToList();
+        return Result.Success(new SubscriptionStatusDto(true, plan.Name, access, alerts));
+    }
+}

@@ -92,6 +92,8 @@ internal static class CachePolicies
         // DEC-583: the gate of every flagged request reads it; the instance that saves a change drops it at once, other
         // instances follow within the L1 lifetime.
         CacheArea.Features => (TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(1)),
+        // DEC-725: read by every write request of a school; like the flags, other instances follow within a minute.
+        CacheArea.Subscription => (TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(1)),
         _ => throw new ArgumentOutOfRangeException(nameof(area), area, "Unknown cache area."),
     };
 

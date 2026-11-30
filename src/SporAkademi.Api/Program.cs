@@ -97,6 +97,7 @@ app.UseRateLimiter();
 app.UseMiddleware<UserLogEnrichmentMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<PasswordChangeRequiredMiddleware>();
+app.UseMiddleware<SubscriptionAccessMiddleware>(); // S-05 (DEC-716, DEC-717): read-only and suspended schools
 
 app.MapHealthEndpoints();
 app.MapIdentityEndpoints();

@@ -9,7 +9,7 @@ namespace SporAkademi.Application.Tenancy;
 
 /// <summary>A flag as the Platform Admin sees it for one school (P4-10).</summary>
 /// <param name="Enabled">The effective value for the school.</param>
-/// <param name="DefaultEnabled">The global default (configuration, then the catalog), used while the school has no value of its own.</param>
+/// <param name="DefaultEnabled">The value while the school has none of its own: the plan's for a plan-controlled flag (DEC-727), else the global default (configuration, then the catalog).</param>
 /// <param name="Overridden">Whether the school has its own value.</param>
 public sealed record SchoolFeatureDto(string Key, string Description, bool Enabled, bool DefaultEnabled, bool Overridden);
 
@@ -57,7 +57,8 @@ internal sealed class FeatureFlags(
     ICurrentUser currentUser,
     ITenantCache cache,
     ISchoolFeatureRepository features,
-    IFeatureDefaults defaults) : IFeatureFlags
+    IFeatureDefaults defaults,
+    Contracts.ISubscriptionGate subscriptions) : IFeatureFlags
 {
     public async Task<bool> IsEnabledAsync(string key, CancellationToken cancellationToken) =>
         FeatureCatalog.Find(key) is { } feature && (await EnabledAsync(cancellationToken)).Contains(feature.Key);
@@ -74,10 +75,18 @@ internal sealed class FeatureFlags(
             TenantCacheKey.For(school, CacheArea.Features, "values"),
             async ct => await features.FindValuesAsync(school, ct),
             cancellationToken);
+        var plan = await subscriptions.PlanAsync(school, cancellationToken);
         return [.. FeatureCatalog.All
-            .Where(f => values.TryGetValue(f.Key, out var own) ? own : defaults.IsEnabledByDefault(f))
+            .Where(f => values.TryGetValue(f.Key, out var own) ? own : FeatureDefaults.Without(f, plan, defaults))
             .Select(f => f.Key)];
     }
+}
+
+/// <summary>A flag's value when the school has none of its own (DEC-727): the plan's for a plan-controlled flag, else the global default.</summary>
+internal static class FeatureDefaults
+{
+    public static bool Without(FeatureDefinition feature, Plan? plan, IFeatureDefaults defaults) =>
+        plan is not null && feature.PlanControlled ? plan.Includes(feature.Key) : defaults.IsEnabledByDefault(feature);
 }
 
 internal sealed class GetEnabledFeaturesHandler(IFeatureFlags flags) : IQueryHandler<GetEnabledFeaturesQuery, EnabledFeaturesDto>
@@ -87,7 +96,11 @@ internal sealed class GetEnabledFeaturesHandler(IFeatureFlags flags) : IQueryHan
 }
 
 /// <summary>Platform Admin only. Not cached: read on the school's page, and it must show the stored value at once.</summary>
-internal sealed class ListSchoolFeaturesHandler(ISchoolRepository schools, ISchoolFeatureRepository features, IFeatureDefaults defaults)
+internal sealed class ListSchoolFeaturesHandler(
+    ISchoolRepository schools,
+    ISchoolFeatureRepository features,
+    IFeatureDefaults defaults,
+    Contracts.ISubscriptionGate subscriptions)
     : IQueryHandler<ListSchoolFeaturesQuery, IReadOnlyList<SchoolFeatureDto>>
 {
     public async Task<Result<IReadOnlyList<SchoolFeatureDto>>> Handle(ListSchoolFeaturesQuery query, CancellationToken cancellationToken)
@@ -99,11 +112,12 @@ internal sealed class ListSchoolFeaturesHandler(ISchoolRepository schools, IScho
         }
 
         var values = await features.FindValuesAsync(school, cancellationToken);
+        var plan = await subscriptions.PlanAsync(school, cancellationToken);
         IReadOnlyList<SchoolFeatureDto> list =
         [
             .. FeatureCatalog.All.Select(f =>
             {
-                var byDefault = defaults.IsEnabledByDefault(f);
+                var byDefault = FeatureDefaults.Without(f, plan, defaults);
                 var overridden = values.TryGetValue(f.Key, out var own);
                 return new SchoolFeatureDto(f.Key, f.Description, overridden ? own : byDefault, byDefault, overridden);
             }),

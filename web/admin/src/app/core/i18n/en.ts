@@ -71,6 +71,10 @@ export const enErrorMessages: ErrorMessageText = {
   'School.InvalidTimeZone': 'Choose a valid time zone.',
   'School.NotFound': 'School not found.',
   'Feature.NotFound': 'Feature not found.',
+  'Subscription.LimitReached': "Your plan's limit is reached. Upgrade your plan to add more.",
+  'Subscription.ReadOnly':
+    'Your subscription allows reading only. Complete your payment to make changes.',
+  'Subscription.SchoolSuspended': "Your school's subscription is suspended.",
   'Subscription.NotFound': 'The school has no subscription.',
   'Subscription.AlreadyExists': 'The school already has a subscription.',
   'Subscription.NotTrialing': 'The subscription is not in its trial.',

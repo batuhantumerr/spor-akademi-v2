@@ -41,6 +41,7 @@ internal sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subsc
 
         builder.Ignore(s => s.Status);
         builder.Ignore(s => s.CoveredUntil);
+        builder.Ignore(s => s.EarliestOpenDue);
         builder.Ignore(s => s.DomainEvents);
     }
 }

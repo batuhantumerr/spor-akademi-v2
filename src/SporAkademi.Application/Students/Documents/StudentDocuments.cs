@@ -10,6 +10,7 @@ using SporAkademi.Application.Abstractions.Storage;
 using SporAkademi.Application.Enrollments.Contracts;
 using SporAkademi.Application.Groups.Contracts;
 using SporAkademi.Application.Students.Contracts;
+using SporAkademi.Application.Tenancy.Contracts;
 using SporAkademi.Domain.Identity;
 using SporAkademi.Domain.SharedKernel;
 using SporAkademi.Domain.Students;
@@ -138,6 +139,7 @@ internal sealed partial class UploadStudentDocumentHandler(
     IOutbox outbox,
     ICurrentUser currentUser,
     TimeProvider timeProvider,
+    ISubscriptionGate subscription,
     ILogger<UploadStudentDocumentHandler> logger) : ICommandHandler<UploadStudentDocumentCommand, StudentDocumentDto>
 {
     public async Task<Result<StudentDocumentDto>> Handle(UploadStudentDocumentCommand command, CancellationToken cancellationToken)
@@ -162,6 +164,12 @@ internal sealed partial class UploadStudentDocumentHandler(
 
         var file = inspected.Value;
         var tenant = currentUser.RequireTenant();
+        var fits = await subscription.EnsureCanAddAsync(tenant, LimitKind.Storage, file.Content.LongLength, cancellationToken);
+        if (fits.IsFailure)
+        {
+            return Result.Failure<StudentDocumentDto>(fits.Error);
+        }
+
         var uploader = currentUser.UserId ?? throw new InvalidOperationException("Uploading needs a signed-in user.");
         var key = DocumentKeys.New(tenant, command.StudentId);
         await storage.PutAsync(key, file.Content, DocumentRules.ContentType(file.Format), cancellationToken);

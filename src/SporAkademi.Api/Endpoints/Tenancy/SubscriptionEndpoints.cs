@@ -38,6 +38,16 @@ internal static class SubscriptionEndpoints
                 (await handler.Handle(new GetPlatformSummaryQuery(), ct)).OkOrProblem())
             .Produces<PlatformSummaryDto>().ProducesProblems();
 
+        // DEC-723: the school's own view, read-only.
+        app.MapGroup("/api/v1/subscription").WithTags("Subscription").RequireRole(Role.SchoolAdmin)
+            .MapGet("/", async (IQueryHandler<GetMySubscriptionQuery, SubscriptionDto> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetMySubscriptionQuery(), ct)).OkOrProblem())
+            .Produces<SubscriptionDto>().ProducesProblems(404);
+        app.MapGroup("/api/v1/subscription/status").WithTags("Subscription").RequireRole(Role.SchoolAdmin, Role.Coach)
+            .MapGet("/", async (IQueryHandler<GetSubscriptionStatusQuery, SubscriptionStatusDto> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetSubscriptionStatusQuery(), ct)).OkOrProblem())
+            .Produces<SubscriptionStatusDto>().ProducesProblems();
+
         var group = app.MapGroup("/api/v1/platform/schools/{id:guid}/subscription").WithTags("Subscriptions").RequireRole(Role.PlatformAdmin);
         group.MapGet("/", Get).Produces<SubscriptionDto>().ProducesProblems(404);
         group.MapPost("/", Start).Produces<SubscriptionDto>(StatusCodes.Status201Created).ProducesProblems(400, 404, 409, 422);
