@@ -103,6 +103,7 @@ app.MapIdentityEndpoints();
 app.MapCoachEndpoints();
 app.MapSchoolEndpoints();
 app.MapFeatureEndpoints();
+app.MapPlanEndpoints();
 app.MapDataRetentionEndpoints();
 app.MapBillingRulesEndpoints();
 app.MapOrganizationEndpoints();

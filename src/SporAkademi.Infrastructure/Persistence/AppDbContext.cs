@@ -44,6 +44,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         configurationBuilder.ComplexProperties<TimeRange>();
         configurationBuilder.ComplexProperties<ScheduleSlot>();
         configurationBuilder.ComplexProperties<Money>();
+        configurationBuilder.ComplexProperties<PlanLimits>();
+        configurationBuilder.ComplexProperties<PlanTier>();
 
         // Every strongly typed id is stored as its Guid; every domain enum as its name.
         foreach (var type in typeof(IEntityId<>).Assembly.GetTypes())

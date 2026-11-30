@@ -1724,6 +1724,12 @@ API'nin döndüğü tüm hata ve uyarı kodlarının kataloğu. Kurallar:
 | `School.InvalidTimeZone` | Validation | Geçerli bir saat dilimi seçin. | US-01 |
 | `School.NotFound` | NotFound | Okul bulunamadı. | US-01 |
 | `Feature.NotFound` | NotFound | Özellik bulunamadı. (Katalogda olmayan bayrak anahtarı.) | P4-10 |
+| `Plan.NotFound` | NotFound | Paket bulunamadı. | S-02 |
+| `Plan.CodeTaken` | Conflict | Bu kod başka bir pakette kullanılıyor. | S-02 |
+| `Plan.InvalidTiers` | Validation | Kademelerin öğrenci sınırları artan sırada olmalı; yalnız son kademe sınırsız olabilir. | S-02 |
+| `Plan.InvalidLimits` | Validation | Limit boş ya da pozitif bir sayı olmalı. | S-02 |
+| `Plan.UnknownFeature` | Validation | Bilinmeyen ya da tekrarlanan özellik. | S-02 |
+| `Plan.Archived` | BusinessRule | Paket arşivlenmiş. | S-02 |
 
 #### Branşlar ve tesisler — `Organization`
 

@@ -113,6 +113,7 @@ public static class DependencyInjection
         services.AddSingleton<IRefreshTokenFactory, RefreshTokenFactory>();
         services.AddScoped<ISchoolRepository, SchoolRepository>();
         services.AddScoped<ISchoolFeatureRepository, SchoolFeatureRepository>();
+        services.AddScoped<IPlanRepository, PlanRepository>();
         services.AddSingleton<IFeatureDefaults, ConfiguredFeatureDefaults>();
         services.AddOptions<FeatureOptions>()
             .Bind(configuration.GetSection(FeatureOptions.Section))

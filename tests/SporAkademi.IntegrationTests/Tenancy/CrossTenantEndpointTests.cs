@@ -40,6 +40,11 @@ public sealed partial class CrossTenantEndpointTests(DatabaseFixture database) :
         "PUT /api/v1/platform/schools/{id:guid}/features/{key}",
         // P5-01: a Platform Admin takes another user's MFA off (MfaTests pins the 403 for a School Admin of another school).
         "POST /api/v1/platform/users/{userId:guid}/mfa/reset",
+        // S-02: the SaaS plan catalog (PlanTests pins the 403 for school roles).
+        "GET /api/v1/platform/plans/{id:guid}",
+        "PUT /api/v1/platform/plans/{id:guid}",
+        "POST /api/v1/platform/plans/{id:guid}/archive",
+        "POST /api/v1/platform/plans/{id:guid}/restore",
     ];
 
     /// <summary>Writes without a route parameter whose body names no other record, so there is no foreign id to try.</summary>
@@ -64,6 +69,7 @@ public sealed partial class CrossTenantEndpointTests(DatabaseFixture database) :
         ["POST /api/v1/facilities"] = "name, type, address, capacity",
         ["POST /api/v1/coaches"] = "names, e-mail, phone",
         ["POST /api/v1/platform/schools"] = "Platform Admin only; creates a school",
+        ["POST /api/v1/platform/plans"] = "Platform Admin only; creates a plan of no school (S-02)",
         // P2-F1 (DEC-344): anonymous provider endpoints. They take no school from the caller; the school comes from the
         // stored online payment found by the provider token (OnlinePaymentWebhookTests pins this).
         ["POST /api/v1/payment-webhooks"] = "anonymous; signed provider webhook, school from the stored payment",

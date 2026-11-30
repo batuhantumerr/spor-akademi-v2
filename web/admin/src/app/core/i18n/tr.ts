@@ -69,6 +69,13 @@ const trErrorMessages = {
   'School.InvalidTimeZone': 'Geçerli bir saat dilimi seçin.',
   'School.NotFound': 'Okul bulunamadı.',
   'Feature.NotFound': 'Özellik bulunamadı.',
+  'Plan.NotFound': 'Paket bulunamadı.',
+  'Plan.CodeTaken': 'Bu kod başka bir pakette kullanılıyor.',
+  'Plan.InvalidTiers':
+    'Kademelerin öğrenci sınırları artan sırada olmalı; yalnız son kademe sınırsız olabilir.',
+  'Plan.InvalidLimits': 'Limit boş ya da pozitif bir sayı olmalı.',
+  'Plan.UnknownFeature': 'Bilinmeyen ya da tekrarlanan özellik.',
+  'Plan.Archived': 'Paket arşivlenmiş.',
   'Sport.NameTaken': 'Bu adda bir branş zaten var.',
   'Sport.InUse': 'Bu branşa bağlı gruplar olduğu için silinemez. Arşivleyebilirsiniz.',
   'Sport.Archived': 'Arşivlenmiş bir branş için yeni grup oluşturulamaz.',

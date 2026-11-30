@@ -18,7 +18,7 @@ namespace SporAkademi.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -2538,6 +2538,147 @@ namespace SporAkademi.Infrastructure.Migrations
                         .HasDatabaseName("ix_student_guardians_tenant_id_student_id");
 
                     b.ToTable("student_guardians", "students");
+                });
+
+            modelBuilder.Entity("SporAkademi.Domain.Tenancy.Plan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BillingPeriod")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("billing_period");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.PrimitiveCollection<string[]>("Features")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("text[]")
+                        .HasColumnName("features");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TrialDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("trial_days");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "BasePrice", "SporAkademi.Domain.Tenancy.Plan.BasePrice#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("numeric(12,2)")
+                                .HasColumnName("base_price_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("base_price_currency");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Limits", "SporAkademi.Domain.Tenancy.Plan.Limits#PlanLimits", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int?>("Coaches")
+                                .HasColumnType("integer")
+                                .HasColumnName("limit_coaches");
+
+                            b1.Property<int?>("Groups")
+                                .HasColumnType("integer")
+                                .HasColumnName("limit_groups");
+
+                            b1.Property<int?>("StorageMb")
+                                .HasColumnType("integer")
+                                .HasColumnName("limit_storage_mb");
+
+                            b1.Property<int?>("Students")
+                                .HasColumnType("integer")
+                                .HasColumnName("limit_students");
+                        });
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_tiers", "SporAkademi.Domain.Tenancy.Plan._tiers#PlanTier", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Price");
+
+                            b1.Property<int?>("UpToStudents");
+
+                            b1
+                                .ToJson("tiers")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_plans");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_plans_code");
+
+                    b.HasIndex("IsDefault")
+                        .IsUnique()
+                        .HasDatabaseName("ix_plans_is_default")
+                        .HasFilter("is_default");
+
+                    b.ToTable("plans", "tenancy", t =>
+                        {
+                            t.HasCheckConstraint("ck_plans_base_price", "base_price_amount >= 0");
+
+                            t.HasCheckConstraint("ck_plans_trial_days", "trial_days BETWEEN 0 AND 90");
+                        });
                 });
 
             modelBuilder.Entity("SporAkademi.Domain.Tenancy.School", b =>

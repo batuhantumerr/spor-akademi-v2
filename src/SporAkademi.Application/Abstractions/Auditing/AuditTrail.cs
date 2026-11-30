@@ -33,6 +33,9 @@ public enum AuditEntityType
     StudentDocument,
 
     User,
+
+    /// <summary>A SaaS plan (S-02, DEC-721); platform-level, no school owns it.</summary>
+    Plan,
 }
 
 /// <summary>
