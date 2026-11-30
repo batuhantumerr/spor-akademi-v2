@@ -71,7 +71,8 @@ const trErrorMessages = {
   'Feature.NotFound': 'Özellik bulunamadı.',
   'Plan.NotFound': 'Paket bulunamadı.',
   'Plan.CodeTaken': 'Bu kod başka bir pakette kullanılıyor.',
-  'Plan.InvalidTiers': 'Kademelerin öğrenci sınırları artan sırada olmalı; yalnız son kademe sınırsız olabilir.',
+  'Plan.InvalidTiers':
+    'Kademelerin öğrenci sınırları artan sırada olmalı; yalnız son kademe sınırsız olabilir.',
   'Plan.InvalidLimits': 'Limit boş ya da pozitif bir sayı olmalı.',
   'Plan.UnknownFeature': 'Bilinmeyen ya da tekrarlanan özellik.',
   'Plan.Archived': 'Paket arşivlenmiş.',
