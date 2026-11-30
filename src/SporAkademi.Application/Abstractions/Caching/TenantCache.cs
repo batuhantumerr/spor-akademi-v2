@@ -28,6 +28,12 @@ public enum CacheArea
 
     /// <summary>The school's own feature flag values (P4-10, DEC-583). Changes when the Platform Admin sets a value.</summary>
     Features,
+
+    /// <summary>
+    /// A summary of the school's SaaS subscription (S-05, DEC-725): its plan, covered days, suspension and the oldest open
+    /// due day. Changes when the Platform Admin or the nightly job writes the subscription, a charge or a payment.
+    /// </summary>
+    Subscription,
 }
 
 /// <summary>
@@ -96,6 +102,7 @@ public sealed partial class TenantCacheKey
         CacheArea.Dashboard => "dashboard",
         CacheArea.Reports => "reports",
         CacheArea.Features => "features",
+        CacheArea.Subscription => "subscription",
         _ => throw new ArgumentOutOfRangeException(nameof(area), area, "Unknown cache area."),
     };
 

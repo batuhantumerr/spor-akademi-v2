@@ -2364,6 +2364,94 @@
         }
       }
     },
+    "/api/v1/subscription": {
+      "get": {
+        "tags": [
+          "Subscription"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscription/status": {
+      "get": {
+        "tags": [
+          "Subscription"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/schools/{id}/subscription": {
       "get": {
         "tags": [
@@ -17178,6 +17266,35 @@
           "Suspended"
         ]
       },
+      "SubscriptionStatusDto": {
+        "required": [
+          "hasSubscription",
+          "planName",
+          "access",
+          "limitAlerts"
+        ],
+        "type": "object",
+        "properties": {
+          "hasSubscription": {
+            "type": "boolean"
+          },
+          "planName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "access": {
+            "$ref": "#/components/schemas/SubscriptionAccessDto"
+          },
+          "limitAlerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LimitUsageDto"
+            }
+          }
+        }
+      },
       "SuspendSubscriptionRequest": {
         "required": [
           "reason"
@@ -17724,6 +17841,9 @@
     },
     {
       "name": "Subscriptions"
+    },
+    {
+      "name": "Subscription"
     },
     {
       "name": "Settings"

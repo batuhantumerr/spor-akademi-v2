@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using SporAkademi.Api.Authentication;
 using SporAkademi.Api.Endpoints.Billing;
 using SporAkademi.Api.Endpoints.Tenancy;
 using SporAkademi.Api.Errors;
@@ -55,6 +56,7 @@ internal static class ParentEndpoints
         parent.MapGet("/children/{id:guid}/payments", ListPayments).Produces<PageResponse<ParentPaymentDto>>().ProducesProblems(400, 404);
         parent.MapGet("/children/{id:guid}/announcements", ListAnnouncements).Produces<PageResponse<ParentAnnouncementDto>>().ProducesProblems(400, 404);
         parent.MapPost("/online-payments", StartOnlinePayment)
+            .AllowWhenReadOnly() // DEC-726: the school's dues income goes on
             .Produces<ParentOnlinePaymentDto>(StatusCodes.Status201Created)
             .Produces<ParentOnlinePaymentDto>()
             .ProducesProblems(400, 404, 409, 422)

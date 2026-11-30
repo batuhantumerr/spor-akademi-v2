@@ -69,6 +69,11 @@ const trErrorMessages = {
   'School.InvalidTimeZone': 'Geçerli bir saat dilimi seçin.',
   'School.NotFound': 'Okul bulunamadı.',
   'Feature.NotFound': 'Özellik bulunamadı.',
+  'Subscription.LimitReached':
+    'Paketinizin limiti doldu. Daha fazla eklemek için paketinizi yükseltin.',
+  'Subscription.ReadOnly':
+    'Aboneliğiniz salt okunur durumda. Değişiklik yapmak için ödemenizi tamamlayın.',
+  'Subscription.SchoolSuspended': 'Okulunuzun aboneliği askıya alındı.',
   'Subscription.NotFound': 'Okulun aboneliği yok.',
   'Subscription.AlreadyExists': 'Okulun zaten bir aboneliği var.',
   'Subscription.NotTrialing': 'Abonelik deneme süresinde değil.',

@@ -1724,6 +1724,9 @@ API'nin döndüğü tüm hata ve uyarı kodlarının kataloğu. Kurallar:
 | `School.InvalidTimeZone` | Validation | Geçerli bir saat dilimi seçin. | US-01 |
 | `School.NotFound` | NotFound | Okul bulunamadı. | US-01 |
 | `Feature.NotFound` | NotFound | Özellik bulunamadı. (Katalogda olmayan bayrak anahtarı.) | P4-10 |
+| `Subscription.LimitReached` | BusinessRule | Paketinizin limiti doldu. Daha fazla eklemek için paketinizi yükseltin. | S-05 |
+| `Subscription.ReadOnly` | Forbidden | Aboneliğiniz salt okunur durumda. Değişiklik yapmak için ödemenizi tamamlayın. | S-05 |
+| `Subscription.SchoolSuspended` | Forbidden | Okulunuzun aboneliği askıya alındı. | S-05 |
 | `Subscription.NotFound` | NotFound | Okulun aboneliği yok. | S-03 |
 | `Subscription.AlreadyExists` | Conflict | Okulun zaten bir aboneliği var. | S-03 |
 | `Subscription.NotTrialing` | BusinessRule | Abonelik deneme süresinde değil. | S-03 |

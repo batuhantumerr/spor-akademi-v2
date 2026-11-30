@@ -10,6 +10,7 @@ using SporAkademi.Domain.Groups;
 using SporAkademi.Domain.Organization;
 using SporAkademi.Domain.SharedKernel;
 using SporAkademi.Domain.Students;
+using SporAkademi.Domain.Tenancy;
 
 namespace SporAkademi.Application.Students;
 
@@ -107,7 +108,8 @@ internal sealed class RegisterStudentHandler(
     IStudentRepository students,
     IGuardianRepository guardians,
     ITenancyModule tenancy,
-    ICurrentUser currentUser) : ICommandHandler<RegisterStudentCommand, StudentId>
+    ICurrentUser currentUser,
+    ISubscriptionGate subscription) : ICommandHandler<RegisterStudentCommand, StudentId>
 {
     public async Task<Result<StudentId>> Handle(RegisterStudentCommand command, CancellationToken cancellationToken)
     {
@@ -118,6 +120,12 @@ internal sealed class RegisterStudentHandler(
         }
 
         var tenant = currentUser.RequireTenant();
+        var fits = await subscription.EnsureCanAddAsync(tenant, LimitKind.Students, 1, cancellationToken);
+        if (fits.IsFailure)
+        {
+            return Result.Failure<StudentId>(fits.Error);
+        }
+
         var links = await GuardianLinkResolver.ResolveAsync(command.Guardians ?? [], tenant, guardians, cancellationToken);
         if (links.IsFailure)
         {
@@ -212,7 +220,8 @@ internal sealed class LeaveStudentHandler(IStudentRepository students, ITenancyM
     }
 }
 
-internal sealed class ReactivateStudentHandler(IStudentRepository students) : ICommandHandler<ReactivateStudentCommand, Unit>
+internal sealed class ReactivateStudentHandler(IStudentRepository students, ICurrentUser currentUser, ISubscriptionGate subscription)
+    : ICommandHandler<ReactivateStudentCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(ReactivateStudentCommand command, CancellationToken cancellationToken)
     {
@@ -220,6 +229,16 @@ internal sealed class ReactivateStudentHandler(IStudentRepository students) : IC
         if (student is null)
         {
             return Result.Failure<Unit>(StudentErrors.NotFound);
+        }
+
+        // A returning student counts again (DEC-729); an active one is refused below as before.
+        if (student.Status == StudentStatus.Left)
+        {
+            var fits = await subscription.EnsureCanAddAsync(currentUser.RequireTenant(), LimitKind.Students, 1, cancellationToken);
+            if (fits.IsFailure)
+            {
+                return Result.Failure<Unit>(fits.Error);
+            }
         }
 
         var reactivated = student.Reactivate();

@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.StackExchangeRedis;
 using Microsoft.Extensions.Options;
+using SporAkademi.Api.Authentication;
 using SporAkademi.Api.Security;
 using SporAkademi.Application.Abstractions.Realtime;
 using StackExchange.Redis;
@@ -72,7 +73,8 @@ internal static class RealtimeSetup
                 options.CloseOnAuthenticationExpiration = true;
                 options.ApplicationMaxBufferSize = 4 * 1024;
             })
-            .RequireRateLimiting(RateLimitPolicy);
+            .RequireRateLimiting(RateLimitPolicy)
+            .AllowWhenReadOnly(); // DEC-726: a read-only school still receives its notifications
         return app;
     }
 

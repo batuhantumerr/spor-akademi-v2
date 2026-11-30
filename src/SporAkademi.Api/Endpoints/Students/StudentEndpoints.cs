@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using SporAkademi.Api.Authentication;
 using SporAkademi.Api.Errors;
 using SporAkademi.Api.Security;
 using SporAkademi.Application.Abstractions;
@@ -71,7 +72,8 @@ internal static class StudentEndpoints
         // P4-06 (NFR-PRV-05): data subject requests. Both are recorded in the audit log.
         students.MapGet("/{id:guid}/data-export", ExportStudentData).Produces<StudentDataExportDto>().ProducesProblems(404)
             .AuditsRead(AuditEntityType.Student, AuditAction.Export);
-        students.MapPost("/{id:guid}/erasure", EraseStudent).Produces<StudentDto>().ProducesProblems(400, 404, 409, 422);
+        students.MapPost("/{id:guid}/erasure", EraseStudent).Produces<StudentDto>().ProducesProblems(400, 404, 409, 422)
+            .AllowWhenReadOnly(); // DEC-726: a data subject request is a legal duty
 
         var guardians = app.MapGroup("/api/v1/guardians").WithTags("Guardians").RequireRole(Role.SchoolAdmin);
         guardians.MapGet("/", FindGuardiansByPhone).Produces<PageResponse<GuardianDto>>().ProducesProblems(400)

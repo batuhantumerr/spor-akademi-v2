@@ -89,6 +89,17 @@ internal sealed class CacheInvalidationInterceptor(ICurrentUser currentUser, Cac
                 // P4-10 (DEC-583): written by the Platform Admin, who has no school; the row names the school.
                 yield return TenantCacheKey.AreaTag(feature.TenantId, CacheArea.Features);
                 break;
+            case Subscription subscription:
+                // S-05 (DEC-725, DEC-727): its plan decides flags too.
+                yield return TenantCacheKey.AreaTag(subscription.TenantId, CacheArea.Subscription);
+                yield return TenantCacheKey.AreaTag(subscription.TenantId, CacheArea.Features);
+                break;
+            case SubscriptionCharge charge:
+                yield return TenantCacheKey.AreaTag(charge.TenantId, CacheArea.Subscription);
+                break;
+            case SubscriptionPayment payment:
+                yield return TenantCacheKey.AreaTag(payment.TenantId, CacheArea.Subscription);
+                break;
             case ITenantScoped scoped:
                 yield return TenantCacheKey.AreaTag(scoped.TenantId, CacheArea.Dashboard);
                 yield return TenantCacheKey.AreaTag(scoped.TenantId, CacheArea.Reports);

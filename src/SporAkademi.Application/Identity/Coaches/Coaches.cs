@@ -3,8 +3,10 @@ using SporAkademi.Application.Abstractions;
 using SporAkademi.Application.Abstractions.Authentication;
 using SporAkademi.Application.Abstractions.Behaviors;
 using SporAkademi.Application.Abstractions.Messaging;
+using SporAkademi.Application.Tenancy.Contracts;
 using SporAkademi.Domain.Identity;
 using SporAkademi.Domain.SharedKernel;
+using SporAkademi.Domain.Tenancy;
 
 namespace SporAkademi.Application.Identity.Coaches;
 
@@ -71,7 +73,8 @@ internal sealed class ListCoachesValidator : AbstractValidator<ListCoachesQuery>
     public ListCoachesValidator() => RuleFor(q => q.Page).SetValidator(new PageRequestValidator());
 }
 
-internal sealed class CreateCoachHandler(AccountOpening accounts, ICurrentUser currentUser) : ICommandHandler<CreateCoachCommand, CoachCreated>
+internal sealed class CreateCoachHandler(AccountOpening accounts, ICurrentUser currentUser, ISubscriptionGate subscription)
+    : ICommandHandler<CreateCoachCommand, CoachCreated>
 {
     public async Task<Result<CoachCreated>> Handle(CreateCoachCommand command, CancellationToken cancellationToken)
     {
@@ -79,6 +82,12 @@ internal sealed class CreateCoachHandler(AccountOpening accounts, ICurrentUser c
         if (phone.IsFailure)
         {
             return Result.Failure<CoachCreated>(phone.Error);
+        }
+
+        var fits = await subscription.EnsureCanAddAsync(currentUser.RequireTenant(), LimitKind.Coaches, 1, cancellationToken);
+        if (fits.IsFailure)
+        {
+            return Result.Failure<CoachCreated>(fits.Error);
         }
 
         var opened = await accounts.OpenAsync(

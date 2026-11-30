@@ -427,20 +427,36 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
     /// The access on <paramref name="today"/> (DEC-715, DEC-728): suspended; else the worse of an overdue charge and
     /// covered days that ended, each a warning for <paramref name="graceDays"/> days and read-only after; else full.
     /// </summary>
-    public SubscriptionAccessState AccessOn(DateOnly today, int graceDays)
+    public SubscriptionAccessState AccessOn(DateOnly today, int graceDays) =>
+        AccessFor(SuspendedAt is not null, Phase == SubscriptionPhase.Trialing, CoveredUntil, EarliestOpenDue, today, graceDays);
+
+    /// <summary>The due day of the oldest charge still open, if any.</summary>
+    public DateOnly? EarliestOpenDue => _charges.Where(c => c.IsOpen).Select(c => (DateOnly?)c.DueOn).Min();
+
+    /// <summary>
+    /// The rule of <see cref="AccessOn"/> on the few values it needs, so a cached summary of a subscription gives the
+    /// same answer as the aggregate (DEC-725).
+    /// </summary>
+    public static SubscriptionAccessState AccessFor(
+        bool suspended,
+        bool trialing,
+        DateOnly? coveredUntil,
+        DateOnly? earliestOpenDue,
+        DateOnly today,
+        int graceDays)
     {
-        if (SuspendedAt is not null)
+        if (suspended)
         {
             return new SubscriptionAccessState(SubscriptionAccess.Suspended, SubscriptionAccessReason.Suspended);
         }
 
         var states = new List<SubscriptionAccessState>();
-        if (_charges.Where(c => c.IsOpen).OrderBy(c => c.DueOn).FirstOrDefault() is { } overdue && overdue.DueOn < today)
+        if (earliestOpenDue is { } due && due < today)
         {
-            states.Add(Late(SubscriptionAccessReason.Overdue, overdue.DueOn, today, graceDays));
+            states.Add(Late(SubscriptionAccessReason.Overdue, due, today, graceDays));
         }
 
-        if (CoveredUntil is { } covered && covered < today)
+        if (coveredUntil is { } covered && covered < today)
         {
             states.Add(Late(SubscriptionAccessReason.Expired, covered, today, graceDays));
         }
@@ -450,7 +466,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
             return states.OrderByDescending(s => s.Access).ThenBy(s => s.Since).First();
         }
 
-        return Phase == SubscriptionPhase.Trialing
+        return trialing
             ? new SubscriptionAccessState(SubscriptionAccess.Full, SubscriptionAccessReason.Trial)
             : SubscriptionAccessState.Unrestricted;
     }

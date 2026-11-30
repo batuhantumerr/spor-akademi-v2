@@ -11,6 +11,7 @@ using SporAkademi.Domain.Groups;
 using SporAkademi.Domain.Identity;
 using SporAkademi.Domain.Organization;
 using SporAkademi.Domain.SharedKernel;
+using SporAkademi.Domain.Tenancy;
 
 namespace SporAkademi.Application.Groups;
 
@@ -130,10 +131,17 @@ internal sealed class CreateGroupHandler(
     IGroupRepository groups,
     IOrganizationDirectory organization,
     ICoachDirectory coaches,
-    ICurrentUser currentUser) : ICommandHandler<CreateGroupCommand, GroupId>
+    ICurrentUser currentUser,
+    ISubscriptionGate subscription) : ICommandHandler<CreateGroupCommand, GroupId>
 {
     public async Task<Result<GroupId>> Handle(CreateGroupCommand command, CancellationToken cancellationToken)
     {
+        var fits = await subscription.EnsureCanAddAsync(currentUser.RequireTenant(), LimitKind.Groups, 1, cancellationToken);
+        if (fits.IsFailure)
+        {
+            return Result.Failure<GroupId>(fits.Error);
+        }
+
         var refused = await GroupReferences.CheckSportAsync(organization, SportId.From(command.SportId), cancellationToken)
             ?? await GroupReferences.CheckFacilityAsync(organization, FacilityId.From(command.FacilityId), cancellationToken)
             ?? await GroupReferences.CheckCoachAsync(coaches, command.CoachId, cancellationToken);
