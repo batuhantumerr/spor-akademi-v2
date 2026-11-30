@@ -45,6 +45,9 @@ public interface ISubscriptionRepository
 
     void Add(Subscription subscription);
 
+    /// <summary>Subscriptions with charges and payments, untracked: of <paramref name="schools"/>, or all when null.</summary>
+    Task<IReadOnlyList<Subscription>> ListAsync(IReadOnlyCollection<SchoolId>? schools, CancellationToken cancellationToken);
+
     /// <summary>The schools with a subscription, for the nightly job (platform scope).</summary>
     Task<IReadOnlyList<SchoolId>> ListSchoolsAsync(CancellationToken cancellationToken);
 }
@@ -55,6 +58,28 @@ public sealed record SubscriptionAccessDto(SubscriptionAccess Access, Subscripti
     {
         ArgumentNullException.ThrowIfNull(state);
         return new SubscriptionAccessDto(state.Access, state.Reason, state.Since, state.ReadOnlyFrom);
+    }
+}
+
+/// <summary>One limit against what the school holds (S-04, DEC-718); storage in megabytes, an empty limit is unlimited.</summary>
+public sealed record LimitUsageDto(LimitKind Kind, long Used, int? Limit, UsageLevel Level)
+{
+    public static IReadOnlyList<LimitUsageDto> For(SchoolUsage usage, PlanLimits limits)
+    {
+        ArgumentNullException.ThrowIfNull(usage);
+        return [.. LimitUsage.Kinds.Select(kind =>
+        {
+            long used = kind switch
+            {
+                LimitKind.Students => usage.ActiveStudents,
+                LimitKind.Coaches => usage.ActiveCoaches,
+                LimitKind.Groups => usage.ActiveGroups,
+                _ => usage.StorageMb,
+            };
+            var limit = LimitUsage.LimitOf(limits, kind);
+            var level = kind == LimitKind.Storage ? LimitUsage.StorageLevel(usage.StorageBytes, limit) : LimitUsage.Level(used, limit);
+            return new LimitUsageDto(kind, used, limit, level);
+        })];
     }
 }
 
@@ -109,6 +134,7 @@ public sealed record SubscriptionDto(
     MoneyDto OpenBalance,
     MoneyDto NextPeriodPrice,
     int ActiveStudents,
+    IReadOnlyList<LimitUsageDto> Usage,
     DateOnly Today,
     IReadOnlyList<SubscriptionChargeDto> Charges);
 
@@ -214,7 +240,8 @@ internal sealed class SubscriptionReader(
         var plan = await plans.GetAsync(subscription.PlanId, cancellationToken)
             ?? throw new InvalidOperationException("A subscription's plan must exist.");
         var today = await tenancy.TodayAsync(school, cancellationToken);
-        var students = (await usage.ForSchoolAsync(school, cancellationToken)).ActiveStudents;
+        var counts = await usage.ForSchoolAsync(school, cancellationToken);
+        var students = counts.ActiveStudents;
         var access = subscription.AccessOn(today, settings.GraceDays);
         var nextPrice = subscription.CustomPrice is { } custom ? Money.Try(custom) : plan.PriceFor(students);
         var openBalance = subscription.Charges.Aggregate(Money.Zero, (sum, c) => sum.Add(c.Balance));
@@ -242,6 +269,7 @@ internal sealed class SubscriptionReader(
             MoneyDto.From(openBalance),
             MoneyDto.From(nextPrice),
             students,
+            LimitUsageDto.For(counts, subscription.EffectiveLimits(plan)),
             today,
             [.. subscription.Charges.OrderByDescending(c => c.PeriodStart).ThenByDescending(c => c.Id.Value).Select(c => ToDto(c, today))]);
     }
