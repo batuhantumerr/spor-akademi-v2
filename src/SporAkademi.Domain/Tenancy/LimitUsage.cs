@@ -38,11 +38,16 @@ public static class LimitUsage
     }
 
     /// <summary>Unlimited is always <see cref="UsageLevel.Ok"/>; at or over the limit is reached; from 80 % near.</summary>
-    public static UsageLevel Level(long used, int? limit) =>
+    public static UsageLevel Level(long used, long? limit) =>
         limit is not { } max ? UsageLevel.Ok
         : used >= max ? UsageLevel.Reached
-        : used * 100 >= (long)max * NearPercent ? UsageLevel.Near
+        : used * 100 >= max * NearPercent ? UsageLevel.Near
         : UsageLevel.Ok;
+
+    public const long BytesPerMb = 1024L * 1024L;
+
+    /// <summary>Storage is judged in bytes against the limit in megabytes, so the level and the upload check agree.</summary>
+    public static UsageLevel StorageLevel(long usedBytes, int? limitMb) => Level(usedBytes, limitMb * BytesPerMb);
 
     /// <summary>Whether <paramref name="adding"/> more fit under the limit (DEC-718); unlimited always fits.</summary>
     public static bool Fits(long used, long adding, int? limit) => limit is not { } max || used + adding <= max;

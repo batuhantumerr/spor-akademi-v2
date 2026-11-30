@@ -118,6 +118,34 @@ public sealed class SubscriptionOverviewTests(DatabaseFixture database) : Integr
         summary.GetProperty("byPlan").EnumerateArray().Select(p => p.GetProperty("schools").GetInt32()).ShouldBe([2, 1]);
     }
 
+    [Fact]
+    public async Task Recurring_revenue_counts_a_cancelled_running_period_but_not_a_suspended_school()
+    {
+        await StartAsync(_paying, _monthly, trialDays: 0);
+        var yearly = await TestSchools.CreateAsync(Api, "yillik-okul");
+        await StartAsync(yearly, _yearly, trialDays: 0);
+
+        (await _platform.PostAsync($"/api/v1/platform/schools/{_paying.Value}/subscription/cancel", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await MrrAsync()).ShouldBe("1625.00");
+
+        (await _platform.PostAsJsonAsync($"/api/v1/platform/schools/{yearly.Value}/subscription/suspend", new { reason = "x" }, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await MrrAsync()).ShouldBe("1500.00");
+    }
+
+    [Fact]
+    public void Storage_is_judged_in_bytes_against_megabytes()
+    {
+        LimitUsage.StorageLevel(LimitUsage.BytesPerMb * 99, 100).ShouldBe(UsageLevel.Near);
+        LimitUsage.StorageLevel((LimitUsage.BytesPerMb * 100) - 1, 100).ShouldBe(UsageLevel.Near);
+        LimitUsage.StorageLevel(LimitUsage.BytesPerMb * 100, 100).ShouldBe(UsageLevel.Reached);
+        LimitUsage.StorageLevel(long.MaxValue / 2, null).ShouldBe(UsageLevel.Ok);
+    }
+
+    private async Task<string?> MrrAsync() =>
+        (await _platform.GetFromJsonAsync<JsonElement>("/api/v1/platform/summary", Ct))
+            .GetProperty("monthlyRecurringRevenue").GetProperty("amount").GetString();
+
     [Theory]
     [InlineData("SchoolAdmin")]
     [InlineData("Coach")]
