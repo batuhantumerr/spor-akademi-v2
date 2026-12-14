@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Migrator image (ADR-0011): a self-contained efbundle plus the SQL script from the same build.
 # Connection comes from ConnectionStrings__Migrator at run time.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY .config/ .config/
@@ -18,7 +18,7 @@ RUN dotnet tool run dotnet-ef migrations bundle --project src/SporAkademi.Infras
  && dotnet tool run dotnet-ef migrations script --idempotent --project src/SporAkademi.Infrastructure --startup-project src/SporAkademi.Infrastructure \
       --no-build -o /out/migrations.sql
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.15-noble-chiseled@sha256:2bb1d484500b032aaafb75e876ffbea135b969d6259cacfcbf18a793e5d6e6ec
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.16-noble-chiseled@sha256:2a1a9082e490c69c4b0700970a78f1a1435eedaa3671fb2046b788046690485a
 WORKDIR /migrator
 COPY --from=build /out/ ./
 USER $APP_UID
