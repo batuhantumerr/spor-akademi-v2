@@ -17,7 +17,7 @@
     <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
     <PackageVersion Include="Hangfire.NetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
-    <PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
+    <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
     <!-- Transitive pins: Hangfire.Core asks for Newtonsoft.Json 11.0.1 (GHSA-5crp-9r3c-p9vr). -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
@@ -39,15 +39,15 @@
   </ItemGroup>
   <ItemGroup Label="Object storage">
     <!-- DEC-320: S3-compatible client (Apache-2.0); used only behind IDocumentStorage. -->
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.2" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4" />
     <!-- P5-06 (DEC-650): Azure Blob Storage behind the same abstraction (MIT); Azure.Identity gives the managed identity credential (MIT). -->
-    <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.1" />
+    <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
   </ItemGroup>
   <ItemGroup Label="Logging">
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Sinks.Seq" Version="9.1.0" />
-    <PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
+    <PackageVersion Include="Serilog.Sinks.Seq" Version="9.2.0" />
+    <PackageVersion Include="Serilog.Formatting.Compact" Version="3.1.0" />
   </ItemGroup>
   <ItemGroup Label="Observability (P4-07, DEC-550)">
     <!-- OpenTelemetry .NET (Apache-2.0): traces and metrics over OTLP; Npgsql's own ActivitySource is used, no extra package. -->
@@ -60,11 +60,11 @@
     <!-- P5-04 (DEC-634): the telemetry and Sentry scrubbing both hosts share lives in Infrastructure; these were transitive already. -->
     <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
     <PackageVersion Include="Sentry" Version="6.13.0" />
-    <PackageVersion Include="Serilog" Version="4.4.0" />
+    <PackageVersion Include="Serilog" Version="4.4.2" />
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.21.0" />
-    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
