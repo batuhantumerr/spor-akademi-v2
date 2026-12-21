@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Admin image (DEC-092): static Angular build served by nginx-unprivileged alpine-slim.
-FROM node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS build
 WORKDIR /app
 COPY web/admin/package.json web/admin/package-lock.json web/admin/.npmrc ./
 RUN npm ci --no-audit --no-fund
